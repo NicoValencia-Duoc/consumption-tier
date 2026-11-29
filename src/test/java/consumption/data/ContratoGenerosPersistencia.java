@@ -15,9 +15,14 @@ import consumption.model.Serie;
 import consumption.model.TagGenero;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -403,15 +408,54 @@ final class ContratoGenerosPersistencia {
         return Rutas.BASE.resolve("diario-restauracion-c14").resolve("active");
     }
 
+    @FunctionalInterface
+    private interface PermisosTemporales extends AutoCloseable {
+        @Override void close() throws IOException;
+    }
+
+    private static PermisosTemporales denegarEscritura() throws IOException {
+        var almacen = Files.getFileStore(Rutas.BASE);
+        if (almacen.supportsFileAttributeView("posix")) {
+            var antes = Files.getPosixFilePermissions(Rutas.BASE);
+            Files.setPosixFilePermissions(Rutas.BASE, PosixFilePermissions.fromString("r-x------"));
+            return () -> Files.setPosixFilePermissions(Rutas.BASE, antes);
+        }
+        if (!almacen.supportsFileAttributeView("acl")) return null;
+        var vista = Files.getFileAttributeView(Rutas.BASE, AclFileAttributeView.class);
+        if (vista == null) return null;
+        try {
+            var antes = List.copyOf(vista.getAcl());
+            var denegacion = AclEntry.newBuilder()
+                    .setType(AclEntryType.DENY)
+                    .setPrincipal(vista.getOwner())
+                    .setPermissions(AclEntryPermission.WRITE_DATA, AclEntryPermission.APPEND_DATA)
+                    .build();
+            var temporal = new ArrayList<AclEntry>();
+            temporal.add(denegacion);
+            temporal.addAll(antes);
+            vista.setAcl(temporal);
+            return () -> vista.setAcl(antes);
+        } catch (AccessDeniedException | UnsupportedOperationException | SecurityException ex) {
+            return null;
+        }
+    }
+
+    private static boolean creacionDenegada() throws IOException {
+        Path temporal;
+        try {
+            temporal = Files.createTempFile(Rutas.BASE, "prueba-permisos-", ".tmp");
+        } catch (AccessDeniedException ex) {
+            return true;
+        }
+        Files.delete(temporal);
+        return false;
+    }
+
     static boolean permiteDenegarEscritura() throws Exception {
         PerfilSinteticoMcc.preparar();
-        if (!Files.getFileStore(Rutas.BASE).supportsFileAttributeView("posix")) return false;
-        var antes = Files.getPosixFilePermissions(Rutas.BASE);
-        try {
-            Files.setPosixFilePermissions(Rutas.BASE, PosixFilePermissions.fromString("r-x------"));
-            return !Files.isWritable(Rutas.BASE);
-        } finally {
-            Files.setPosixFilePermissions(Rutas.BASE, antes);
+        exigir(!creacionDenegada());
+        try (var permisos = denegarEscritura()) {
+            return permisos != null && creacionDenegada();
         }
     }
 
@@ -420,33 +464,27 @@ final class ContratoGenerosPersistencia {
         var biblioteca = e.repo.bibliotecaGeneros();
         var referencias = e.item("Juego").getGeneros();
         byte[] bytes = Files.readAllBytes(Rutas.DATOS);
-        var permisos = Files.getPosixFilePermissions(Rutas.BASE);
-        try {
-            Files.setPosixFilePermissions(Rutas.BASE, PosixFilePermissions.fromString("r-x------"));
-            exigir(!Files.isWritable(Rutas.BASE));
+        try (var permisos = denegarEscritura()) {
+            exigir(permisos != null && creacionDenegada());
             rechaza(IllegalStateException.class, () -> e.repo.altaGenero(JUEGOS, "Sin permiso", e.items));
             rechaza(IllegalStateException.class, () -> e.repo.bajaGenero(JUEGOS, referencias.getFirst().id(), e.items));
             bytes(bytes, Files.readAllBytes(Rutas.DATOS));
             exigir(e.repo.bibliotecaGeneros() == biblioteca);
             igual(referencias, e.item("Juego").getGeneros());
-        } finally {
-            Files.setPosixFilePermissions(Rutas.BASE, permisos);
         }
+        exigir(!creacionDenegada());
     }
 
     static void falloEscrituraMigracion() throws Exception {
         Entorno e = migrado();
         Files.write(Rutas.DATOS, e.original);
         var plan = e.repo.prepararMigracionGeneros(e.original).orElseThrow();
-        var permisos = Files.getPosixFilePermissions(Rutas.BASE);
-        try {
-            Files.setPosixFilePermissions(Rutas.BASE, PosixFilePermissions.fromString("r-x------"));
-            exigir(!Files.isWritable(Rutas.BASE));
+        try (var permisos = denegarEscritura()) {
+            exigir(permisos != null && creacionDenegada());
             rechaza(IllegalStateException.class, () -> MigracionGeneros.aplicar(plan));
             bytes(e.original, Files.readAllBytes(Rutas.DATOS));
-        } finally {
-            Files.setPosixFilePermissions(Rutas.BASE, permisos);
         }
+        exigir(!creacionDenegada());
     }
 
     private static JsonObject leer() throws Exception {

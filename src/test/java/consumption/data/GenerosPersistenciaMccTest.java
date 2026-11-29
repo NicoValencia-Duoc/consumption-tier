@@ -54,12 +54,12 @@ class GenerosPersistenciaMccTest {
     }
 
     @Test void falloEscrituraAltaBaja() throws Exception {
-        assumeTrue(ContratoGenerosPersistencia.permiteDenegarEscritura(), "Requiere permisos POSIX efectivos");
+        assumeTrue(ContratoGenerosPersistencia.permiteDenegarEscritura(), "Requiere denegacion efectiva de creacion de archivos (POSIX o ACL)");
         ContratoGenerosPersistencia.falloEscrituraAltaBaja();
     }
 
     @Test void falloEscrituraMigracion() throws Exception {
-        assumeTrue(ContratoGenerosPersistencia.permiteDenegarEscritura(), "Requiere permisos POSIX efectivos");
+        assumeTrue(ContratoGenerosPersistencia.permiteDenegarEscritura(), "Requiere denegacion efectiva de creacion de archivos (POSIX o ACL)");
         ContratoGenerosPersistencia.falloEscrituraMigracion();
     }
 
