@@ -819,3 +819,4 @@
 .ranking-generos .ranking-genero-activo, .ranking-generos .ranking-genero-activo:hover,
 .ranking-generos .ranking-genero-activo:pressed { -fx-background-color: -c-y; -fx-border-color: -c-y; -fx-text-fill: -c-yt; }
 .ranking-generos .ranking-genero-ambito { -fx-text-fill: -c-mt; -fx-font-size: 0.8em; }
+.button.metas-no-disponibles { -fx-border-color: -c-r; -fx-text-fill: -c-r; }

@@ -37,17 +37,44 @@ final class EscrituraRepositorioJson {
         }
     }
 
+    @FunctionalInterface
+    interface OperacionArchivo {
+        void ejecutar(Path temporal, Path destino) throws IOException;
+    }
+
     static void guardarGeneros(Path archivo, byte[] bytes, byte[] instantanea) {
+        guardarEstricto(archivo, bytes, instantanea, "datos-generos-", "No se pudo guardar el formato de generos.",
+                (temporal, destino) -> {}, EscrituraRepositorioJson::moverAtomico);
+    }
+
+    static void guardarMetas(Path archivo, byte[] bytes, byte[] instantanea) {
+        guardarMetas(archivo, bytes, instantanea, (temporal, destino) -> {}, EscrituraRepositorioJson::moverAtomico);
+    }
+
+    static void guardarMetas(Path archivo, byte[] bytes, byte[] instantanea,
+                             OperacionArchivo trasEscribir, OperacionArchivo mover) {
+        guardarEstricto(archivo, bytes, instantanea, "datos-metas-", "No se pudieron guardar las metas mensuales.", trasEscribir, mover);
+    }
+
+    private static void moverAtomico(Path temporal, Path destino) throws IOException {
+        Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void guardarEstricto(Path archivo, byte[] bytes, byte[] instantanea,
+                                        String prefijo, String mensaje, OperacionArchivo trasEscribir,
+                                        OperacionArchivo mover) {
         Path temporal = null;
         try {
             Files.createDirectories(archivo.getParent());
             exigirInstantanea(archivo, instantanea, "Los datos cambiaron desde la ultima carga. Recarga antes de guardar.");
-            temporal = Files.createTempFile(archivo.getParent(), "datos-generos-", ".tmp");
-            escribirVerificado(temporal, bytes);
+            temporal = Files.createTempFile(archivo.getParent(), prefijo, ".tmp");
+            escribirDurable(temporal, bytes);
+            trasEscribir.ejecutar(temporal, archivo);
+            verificar(temporal, bytes);
             exigirInstantanea(archivo, instantanea, "Los datos cambiaron durante la escritura. Recarga antes de guardar.");
-            Files.move(temporal, archivo, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            mover.ejecutar(temporal, archivo);
         } catch (IOException ex) {
-            throw new IllegalStateException("No se pudo guardar el formato de generos.", ex);
+            throw new IllegalStateException(mensaje, ex);
         } finally {
             limpiar(temporal, "Temporal pendiente: ");
         }
@@ -59,11 +86,19 @@ final class EscrituraRepositorioJson {
     }
 
     private static void escribirVerificado(Path temporal, byte[] bytes) throws IOException {
+        escribirDurable(temporal, bytes);
+        verificar(temporal, bytes);
+    }
+
+    private static void escribirDurable(Path temporal, byte[] bytes) throws IOException {
         try (var canal = FileChannel.open(temporal, StandardOpenOption.WRITE)) {
             var buffer = ByteBuffer.wrap(bytes);
             while (buffer.hasRemaining()) canal.write(buffer);
             canal.force(true);
         }
+    }
+
+    private static void verificar(Path temporal, byte[] bytes) throws IOException {
         if (!Arrays.equals(bytes, Files.readAllBytes(temporal)))
             throw new IOException("No se pudo verificar la escritura temporal.");
     }

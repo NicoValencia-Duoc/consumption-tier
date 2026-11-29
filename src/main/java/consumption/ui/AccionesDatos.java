@@ -153,9 +153,15 @@ final class AccionesDatos {
         File archivo = selector.showOpenDialog(ventana.get());
         if (archivo == null) return;
 
+        restaurarArchivo(archivo.toPath());
+    }
+
+    void restaurarArchivo(Path archivo) {
         try {
             this.aviso.confirmarPendiente();
-            Path copiaEmergencia = RespaldoZip.restaurar(archivo.toPath(), repositorio.usaGeneros());
+            ResultadoRestauracion resultado = restaurarConMetas(archivo);
+            if (!resultado.restaurado()) return;
+            Path copiaEmergencia = resultado.copia();
             final List<ItemConsumption> cargados;
             try {
                 cargados = repositorio.cargar();
@@ -173,6 +179,24 @@ final class AccionesDatos {
             avisar(Alert.AlertType.ERROR, "No se pudo completar la restauracion. "
                     + "Comprueba tus datos y la copia de emergencia antes de continuar: "
                     + ex.getMessage());
+        }
+    }
+
+    private record ResultadoRestauracion(boolean restaurado, Path copia) {}
+
+    private ResultadoRestauracion restaurarConMetas(Path archivo) throws IOException {
+        try {
+            return new ResultadoRestauracion(true, RespaldoZip.restaurar(archivo, repositorio.usaGeneros()));
+        } catch (RecuperacionDatos.ConfirmacionMetasRequerida requerida) {
+            Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Este respaldo no contiene metas mensuales. Se perderá el historial de metas actual. "
+                            + "Se guardará una copia de emergencia antes de restaurar. ¿Continuar?",
+                    ButtonType.OK, ButtonType.CANCEL);
+            confirmar.setTitle("RESTAURAR SIN METAS");
+            confirmar.getDialogPane().getStylesheets().setAll(hojas.get());
+            Terminal.dialogo(confirmar, "RESTAURAR SIN METAS", "boton-peligro", "RESTAURAR");
+            if (confirmar.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) return new ResultadoRestauracion(false, null);
+            return new ResultadoRestauracion(true, RespaldoZip.restaurar(archivo, repositorio.usaGeneros(), requerida.confirmacion()));
         }
     }
 

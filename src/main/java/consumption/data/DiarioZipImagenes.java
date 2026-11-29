@@ -25,6 +25,11 @@ public final class DiarioZipImagenes {
     private DiarioZipImagenes() {
     }
 
+    static void exigirSinPendiente() throws IOException {
+        if (Files.exists(ACTIVO)) throw new IOException("Restauracion ZIP pendiente; escritura de metas bloqueada.");
+    }
+
+
     public static void iniciar(List<Path> destinos) throws IOException {
         if (Files.exists(ACTIVO)) throw new IOException("Restauracion ZIP pendiente");
         Files.createDirectories(DIRECTORIO);

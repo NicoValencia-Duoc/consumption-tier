@@ -119,7 +119,22 @@ public class App extends Application {
             Path copia = null;
             try {
                 boolean generos = repositorio.usaGeneros();
-                copia = RecuperacionDatos.restaurarSoloDatos(respaldo, generos);
+                try {
+                    copia = RecuperacionDatos.restaurarSoloDatos(respaldo, generos);
+                } catch (RecuperacionDatos.ConfirmacionMetasRequerida requerida) {
+                    Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                            "El respaldo no contiene metas mensuales. Se perderá el historial actual. "
+                                    + "Se guardará una copia de emergencia antes de restaurar. ¿Continuar?",
+                            ButtonType.OK, ButtonType.CANCEL);
+                    confirmar.setTitle("RESTAURAR SIN METAS");
+                    confirmar.setHeaderText("RESTAURAR SIN METAS");
+                    prepararRecuperacion(confirmar);
+                    if (confirmar.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) {
+                        Platform.exit();
+                        return;
+                    }
+                    copia = RecuperacionDatos.restaurarSoloDatos(respaldo, generos, requerida.confirmacion());
+                }
                 repositorio = generos ? RepositorioJson.paraGeneros() : new RepositorioJson();
                 items = repositorio.cargar();
             } catch (IOException | RuntimeException ex) {

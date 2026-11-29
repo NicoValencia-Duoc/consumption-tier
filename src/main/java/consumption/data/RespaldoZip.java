@@ -59,14 +59,18 @@ public class RespaldoZip {
     public static Path restaurar(Path origen) throws IOException { return restaurar(origen, false); }
 
     public static Path restaurar(Path origen, boolean generos) throws IOException {
+        return restaurar(origen, generos, null);
+    }
+
+    public static Path restaurar(Path origen, boolean generos, RecuperacionDatos.ConfirmacionMetas confirmarPerdidaMetas) throws IOException {
         if (generos) Rutas.exigirOrigenEnsayo(origen);
         return RecuperacionDatos.ejecutarProtegido(() -> {
             DiarioZipImagenes.recuperarPendiente();
-            return restaurarInterno(origen, generos);
+            return restaurarInterno(origen, generos, confirmarPerdidaMetas);
         });
     }
 
-    private static Path restaurarInterno(Path origen, boolean generos) throws IOException {
+    private static Path restaurarInterno(Path origen, boolean generos, RecuperacionDatos.ConfirmacionMetas confirmarPerdidaMetas) throws IOException {
         Map<String, byte[]> contenido = new LinkedHashMap<>();
         Set<String> nombres = new HashSet<>();
         long total = 0;
@@ -98,6 +102,7 @@ public class RespaldoZip {
         }
         if (generos) datos = RepositorioJson.prepararRespaldoGeneros(datos);
         else RecuperacionDatos.comprobarContenido(datos);
+        RecuperacionDatos.exigirConfirmacionMetas(contenido.get("datos.json"), confirmarPerdidaMetas);
 
         Files.createDirectories(Rutas.BASE);
         Path copiaEmergencia = null;

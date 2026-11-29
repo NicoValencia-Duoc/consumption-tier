@@ -5,6 +5,7 @@ import consumption.model.BibliotecaGeneros;
 import consumption.model.ItemConsumption;
 import consumption.model.Juego;
 import consumption.model.Libro;
+import consumption.model.MetasMensuales;
 import consumption.model.Pelicula;
 import consumption.model.ReferenciaGenero;
 import consumption.model.Serie;
@@ -23,6 +24,10 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.TreeMap;
+import java.util.Collection;
+import java.util.Arrays;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -61,6 +66,8 @@ public class RepositorioJson {
     private final boolean modoGeneros;
     private BibliotecaGeneros biblioteca = BibliotecaGeneros.vacia();
     private byte[] instantanea;
+    private FormatoMetasMensuales.Lectura metas = FormatoMetasMensuales.vacia();
+    private boolean contieneMetas;
 
     public RepositorioJson() {
         this(false);
@@ -265,13 +272,17 @@ public class RepositorioJson {
         detalleRechazados.clear();
         conservados.entrySet().clear();
         cargaCompletada = false;
+        instantanea = null;
+        metas = FormatoMetasMensuales.vacia();
+        contieneMetas = false;
         if (!Files.exists(ARCHIVO)) {
             cargaCompletada = true;
             return new ArrayList<>();
         }
 
-        try (Reader lector = Files.newBufferedReader(ARCHIVO, StandardCharsets.UTF_8)) {
-            JsonElement raiz = JsonParser.parseReader(lector);
+        try {
+            byte[] bytes = Files.readAllBytes(ARCHIVO);
+            JsonElement raiz = FormatoMetasMensuales.raiz(bytes);
             if (!raiz.isJsonObject()) {
                 throw new JsonParseException("La raiz no es un objeto JSON.");
             }
@@ -293,6 +304,8 @@ public class RepositorioJson {
             leerCategoria(objeto, "libros", Libro.class, todos);
             leerCategoria(objeto, "peliculas", Pelicula.class, todos);
             leerCategoria(objeto, "series", Serie.class, todos);
+            cargarMetas(bytes, objeto);
+            instantanea = bytes;
             cargaCompletada = true;
             return todos;
         } catch (IOException | JsonParseException | IllegalStateException e) {
@@ -305,6 +318,8 @@ public class RepositorioJson {
     private List<ItemConsumption> cargarGeneros() {
         Rutas.exigirGenerosHabilitados();
         cargaCompletada = false;
+        metas = FormatoMetasMensuales.vacia();
+        contieneMetas = false;
         avisos.clear();
         detalleRechazados.clear();
         conservados.entrySet().clear();
@@ -317,7 +332,9 @@ public class RepositorioJson {
                     return new ArrayList<>();
                 }
                 byte[] bytes = Files.readAllBytes(ARCHIVO);
-                var plan = prepararMigracionGeneros(bytes);
+                var raizOriginal = FormatoMetasMensuales.raiz(bytes);
+                var plan = FormatoGeneros.version(raizOriginal) == FormatoGeneros.VERSION
+                        ? Optional.<MigracionGeneros.Plan>empty() : prepararMigracionGeneros(bytes);
                 if (plan.isPresent()) {
                     MigracionGeneros.aplicar(plan.get());
                     bytes = Files.readAllBytes(ARCHIVO);
@@ -328,6 +345,7 @@ public class RepositorioJson {
                 BibliotecaGeneros nueva = FormatoGeneros.leerBiblioteca(raiz);
                 List<ItemConsumption> items = new ArrayList<>();
                 for (String categoria : CATEGORIAS) leerCategoriaGeneros(raiz, categoria, nueva, items);
+                cargarMetas(bytes, raiz);
                 biblioteca = nueva;
                 instantanea = bytes;
                 cargaCompletada = true;
@@ -495,10 +513,28 @@ public class RepositorioJson {
             datos.add(categoria, lista);
         }
 
-        EscrituraRepositorioJson.guardarLegado(ARCHIVO, gson.toJson(datos));
+        exigirMetasRepresentables();
+        try {
+            byte[] actual = Files.exists(ARCHIVO) ? Files.readAllBytes(ARCHIVO) : null;
+            boolean metasExternas = actual != null && !Arrays.equals(actual, instantanea)
+                    && FormatoMetasMensuales.raiz(actual).has(FormatoMetasMensuales.CLAVE);
+            if (contieneMetas || metasExternas) {
+                if (contieneMetas) datos.add(FormatoMetasMensuales.CLAVE,
+                        FormatoMetasMensuales.raiz(instantanea).get(FormatoMetasMensuales.CLAVE));
+                byte[] bytes = FormatoMetasMensuales.serializar(datos);
+                DiarioZipImagenes.exigirSinPendiente();
+                EscrituraRepositorioJson.guardarMetas(ARCHIVO, bytes, instantanea);
+                instantanea = bytes;
+            } else {
+                String texto = gson.toJson(datos);
+                EscrituraRepositorioJson.guardarLegado(ARCHIVO, texto);
+                instantanea = texto.getBytes(StandardCharsets.UTF_8);
+            }
+        } catch (IOException ex) { throw new IllegalStateException("No se pudo conservar metas mensuales.", ex); }
     }
 
     static byte[] prepararRespaldoGeneros(byte[] bytes) throws IOException {
+        FormatoMetasMensuales.validarRespaldo(bytes);
         RepositorioJson lector = paraGeneros();
         var plan = lector.prepararMigracionGeneros(bytes);
         JsonObject raiz = plan.isPresent() ? plan.get().datosMigrados()
@@ -506,13 +542,14 @@ public class RepositorioJson {
         BibliotecaGeneros nueva = FormatoGeneros.leerBiblioteca(raiz);
         List<ItemConsumption> items = new ArrayList<>();
         for (String categoria : CATEGORIAS) lector.leerCategoriaGeneros(raiz, categoria, nueva, items);
-        return plan.isPresent() ? lector.gson.toJson(raiz).getBytes(StandardCharsets.UTF_8) : bytes.clone();
+        return plan.isPresent() ? (raiz.has(FormatoMetasMensuales.CLAVE) ? FormatoMetasMensuales.serializar(raiz) : lector.gson.toJson(raiz).getBytes(StandardCharsets.UTF_8)) : bytes.clone();
     }
 
     public static MigracionGeneros.Plan prepararReconstruccionGeneros(byte[] origen) throws IOException {
         RepositorioJson lector = paraGeneros();
         String texto = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(origen)).toString();
         JsonObject raiz = JsonParser.parseString(texto).getAsJsonObject();
+        FormatoMetasMensuales.exigirRepresentable(origen, raiz);
         if (FormatoGeneros.version(raiz) != FormatoGeneros.VERSION)
             throw new IllegalArgumentException("La reconstruccion requiere formato 2.");
         boolean danada = false;
@@ -646,7 +683,7 @@ public class RepositorioJson {
     }
 
     public void invalidarCargaGeneros() {
-        if (modoGeneros) cargaCompletada = false;
+        if (modoGeneros || contieneMetas) cargaCompletada = false;
     }
 
     public TagGenero altaGenero(AmbitoGenero ambito, String nombre, List<ItemConsumption> guardados) {
@@ -679,6 +716,7 @@ public class RepositorioJson {
                                 Map<ItemConsumption, List<ReferenciaGenero>> cambios) {
         exigirGeneros();
         Rutas.exigirGenerosHabilitados();
+        exigirMetasRepresentables();
         var unicos = Collections.newSetFromMap(new IdentityHashMap<ItemConsumption, Boolean>());
         for (ItemConsumption item : items) {
             if (item == null || !unicos.add(item) || CATEGORIAS.stream().noneMatch(c -> pertenece(item, c)))
@@ -705,11 +743,59 @@ public class RepositorioJson {
             if (rechazados != null) for (JsonElement elemento : rechazados) lista.add(elemento.deepCopy());
             datos.add(categoria, lista);
         }
-        byte[] bytes = gson.toJson(datos).getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = contieneMetas ? FormatoMetasMensuales.serializar(datos) : gson.toJson(datos).getBytes(StandardCharsets.UTF_8);
+        if (contieneMetas) {
+            try { DiarioZipImagenes.exigirSinPendiente(); }
+            catch (IOException ex) { throw new IllegalStateException("Restauracion ZIP pendiente.", ex); }
+        }
         EscrituraRepositorioJson.guardarGeneros(ARCHIVO, bytes, instantanea);
         instantanea = bytes;
         biblioteca = nueva;
         cambios.forEach(ItemConsumption::setGeneros);
+    }
+
+    private void cargarMetas(byte[] bytes, JsonObject raiz) throws IOException {
+        contieneMetas = raiz.has(FormatoMetasMensuales.CLAVE);
+        metas = FormatoMetasMensuales.leer(bytes, raiz);
+        if (metas.motivo() != null) avisos.add("Metas mensuales no disponibles: " + metas.motivo());
+    }
+
+    private void exigirMetasRepresentables() {
+        if (metas.duplicada()) throw new IllegalStateException("Claves duplicadas en metas mensuales; escritura bloqueada.");
+    }
+
+    public MetasMensuales.Resultado consultarMetas(LocalDate fecha, Collection<? extends ItemConsumption> items) {
+        if (!cargaCompletada) return MetasMensuales.noDisponible(fecha, MetasMensuales.MotivoNoDisponible.DATOS_NO_FIABLES);
+        if (metas.motivo() != null) return MetasMensuales.noDisponible(fecha, metas.motivo());
+        return MetasMensuales.consultar(fecha, metas.meses(), items);
+    }
+
+    public void guardarMetas(YearMonth mes, MetasMensuales.Cantidades cantidades, LocalDate fecha) {
+        if (!YearMonth.from(fecha).equals(mes)) throw new IllegalArgumentException("El mes de edicion ha cambiado.");
+        java.util.Objects.requireNonNull(cantidades);
+        BarreraEscritura.escritura(() -> {
+            if (DiarioRestauracion.enTransaccion()) throw new IllegalStateException("No se pueden guardar metas dentro de otra transaccion.");
+            if (!cargaCompletada || metas.motivo() != null) throw new IllegalStateException("Metas mensuales no editables.");
+            if (modoGeneros) Rutas.exigirGenerosHabilitados();
+            try {
+                DiarioZipImagenes.exigirSinPendiente();
+                if (instantanea != null) FormatoMetasMensuales.exigirRaizSinDuplicados(instantanea);
+                JsonObject datos = instantanea == null ? new JsonObject() : FormatoMetasMensuales.raiz(instantanea);
+                if (instantanea == null) {
+                    datos.addProperty("versionFormato", modoGeneros ? FormatoGeneros.VERSION : VERSION_ACTUAL);
+                    if (modoGeneros) datos.add(FormatoGeneros.BIBLIOTECA, FormatoGeneros.escribirBiblioteca(biblioteca));
+                    for (String categoria : CATEGORIAS) datos.add(categoria, new JsonArray());
+                }
+                var nuevos = new TreeMap<>(metas.meses());
+                nuevos.put(mes, cantidades);
+                datos.add(FormatoMetasMensuales.CLAVE, FormatoMetasMensuales.escribir(nuevos));
+                byte[] bytes = FormatoMetasMensuales.serializar(datos);
+                EscrituraRepositorioJson.guardarMetas(ARCHIVO, bytes, instantanea);
+                instantanea = bytes;
+                metas = new FormatoMetasMensuales.Lectura(nuevos, null, false);
+                contieneMetas = true;
+            } catch (IOException ex) { throw new IllegalStateException("No se pudieron guardar las metas mensuales.", ex); }
+        });
     }
 
     private boolean pertenece(ItemConsumption item, String categoria) {

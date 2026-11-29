@@ -63,6 +63,7 @@ public class VentanaPrincipal extends VBox {
     private Runnable alCambiarEscala = () -> {};
     private final Timeline relojRacha = new Timeline(new KeyFrame(Duration.seconds(30), e -> verificarCambioDeDia()));
     private LocalDate fechaRachaMostrada;
+    private final Supplier<LocalDate> fechaMetas;
     private int diasRachaMostrados;
     private Consumer<String> alCambiarTitulo = titulo -> {};
 
@@ -81,6 +82,13 @@ public class VentanaPrincipal extends VBox {
     public VentanaPrincipal(List<ItemConsumption> items, RepositorioJson repositorio,
                             Consumer<Tema> alElegirTema, ReproductorMusica reproductor,
                             Preferencias preferencias) {
+        this(items, repositorio, alElegirTema, reproductor, preferencias, LocalDate::now);
+    }
+
+    VentanaPrincipal(List<ItemConsumption> items, RepositorioJson repositorio,
+                     Consumer<Tema> alElegirTema, ReproductorMusica reproductor,
+                     Preferencias preferencias, Supplier<LocalDate> fechaMetas) {
+        this.fechaMetas = java.util.Objects.requireNonNull(fechaMetas);
         this.items = items;
         this.repositorio = repositorio;
         this.preferencias = preferencias;
@@ -180,6 +188,9 @@ public class VentanaPrincipal extends VBox {
     }
 
     private void verificarCambioDeDia() {
+        if (contenido.getChildren().getFirst() instanceof PaginaInicio inicio) {
+            actualizarMetas(inicio);
+        }
         if (!LocalDate.now().equals(fechaRachaMostrada)) {
             actualizarRacha();
             actualizarTitulo();
@@ -310,11 +321,22 @@ public class VentanaPrincipal extends VBox {
 
     private PaginaInicio paginaInicio() {
         PaginaInicio inicio = new PaginaInicio(items, this::verDetalle, this::agregarDeTipo, preferencias.isTarjetasCompactas(), repositorio.usaGeneros());
+        inicio.configurarMetas(this::abrirMetas, repositorio.consultarMetas(fechaMetas.get(), items));
         inicio.setAlEditar(item -> editarCon(formularioPara(item), item));
         inicio.setAlFavorito(this::alternarFavorito);
         inicio.setAlEliminar(this::eliminarLote);
         inicio.setAlCambiarEstado((item, transicion) -> cambiarEstado(item, transicion, false));
         return inicio;
+    }
+
+    private void actualizarMetas(PaginaInicio inicio) {
+        inicio.actualizarMetas(repositorio.consultarMetas(fechaMetas.get(), items));
+    }
+
+    private void abrirMetas() {
+        DialogoMetas.mostrar(hojas(), repositorio.consultarMetas(fechaMetas.get(), items), fechaMetas,
+                (mes, cantidades) -> repositorio.guardarMetas(mes, cantidades, fechaMetas.get()));
+        if (contenido.getChildren().getFirst() instanceof PaginaInicio inicio) actualizarMetas(inicio);
     }
 
     private void verDetalle(ItemConsumption item) {

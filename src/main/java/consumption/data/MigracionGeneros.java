@@ -42,15 +42,21 @@ public final class MigracionGeneros {
         byte[] original = bytes.clone();
         String texto = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(original)).toString();
         JsonObject raiz = JsonParser.parseString(texto).getAsJsonObject();
+        FormatoMetasMensuales.exigirRepresentable(original, raiz);
         int version = FormatoGeneros.version(raiz);
         JsonObject destino = FormatoGeneros.migrar(raiz, registroValido);
         if (version == FormatoGeneros.VERSION) return Optional.empty();
-        return Optional.of(new Plan(original, GSON.toJson(destino).getBytes(StandardCharsets.UTF_8)));
+        return Optional.of(new Plan(original, serializar(destino)));
     }
 
     static Plan planReconstruccion(byte[] origen, JsonObject destino) {
-        return new Plan(origen, GSON.toJson(destino).getBytes(StandardCharsets.UTF_8));
+        return new Plan(origen, serializar(destino));
     }
+
+    private static byte[] serializar(JsonObject destino) {
+        return destino.has(FormatoMetasMensuales.CLAVE) ? FormatoMetasMensuales.serializar(destino) : GSON.toJson(destino).getBytes(StandardCharsets.UTF_8);
+    }
+
 
     public static Path aplicar(Plan plan) {
         Rutas.exigirGenerosHabilitados();

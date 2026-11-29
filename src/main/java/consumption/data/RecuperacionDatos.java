@@ -28,6 +28,37 @@ public final class RecuperacionDatos {
 
     private RecuperacionDatos() {}
 
+    public record ConfirmacionMetas(String huellaActual, String huellaRespaldo) {}
+
+    public static final class ConfirmacionMetasRequerida extends IOException {
+        private final ConfirmacionMetas confirmacion;
+
+        private ConfirmacionMetasRequerida(ConfirmacionMetas confirmacion) {
+            super("El respaldo no contiene metas mensuales. Se perderan las configuraciones actuales; confirma la restauracion fiel.");
+            this.confirmacion = confirmacion;
+        }
+
+        public ConfirmacionMetas confirmacion() { return confirmacion; }
+    }
+
+    private static String huella(byte[] bytes) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (java.security.NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
+    }
+
+    static void exigirConfirmacionMetas(byte[] destino, ConfirmacionMetas confirmada) throws IOException {
+        if (FormatoMetasMensuales.raiz(destino).has(FormatoMetasMensuales.CLAVE) || !Files.exists(Rutas.DATOS)) return;
+        byte[] bytes = Files.readAllBytes(Rutas.DATOS);
+        boolean actuales;
+        try { actuales = FormatoMetasMensuales.raiz(bytes).has(FormatoMetasMensuales.CLAVE); }
+        catch (com.google.gson.JsonParseException | IllegalStateException | java.nio.charset.CharacterCodingException ex) { return; }
+        if (actuales) {
+            var requerida = new ConfirmacionMetas(huella(bytes), huella(destino));
+            if (!requerida.equals(confirmada)) throw new ConfirmacionMetasRequerida(requerida);
+        }
+    }
+
     public static Optional<Path> ultimoRespaldoLegible() throws IOException {
         return ultimoRespaldoLegible(false);
     }
@@ -63,6 +94,7 @@ public final class RecuperacionDatos {
     }
 
     static void comprobarContenido(byte[] bytes) throws IOException {
+        FormatoMetasMensuales.validarRespaldo(bytes);
         try (Reader lector = new InputStreamReader(
                 new java.io.ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
             JsonElement raiz = JsonParser.parseReader(lector);
@@ -93,15 +125,22 @@ public final class RecuperacionDatos {
     }
 
     public static Path restaurarSoloDatos(Path zip, boolean generos) throws IOException {
-        if (generos) Rutas.exigirOrigenEnsayo(zip);
-        return ejecutarProtegido(() -> restaurarSoloDatosInterno(zip, generos));
+        return restaurarSoloDatos(zip, generos, null);
     }
 
-    private static Path restaurarSoloDatosInterno(Path zip, boolean generos) throws IOException {
-        byte[] bytes = leerDatosZip(zip);
+    public static Path restaurarSoloDatos(Path zip, boolean generos, ConfirmacionMetas confirmarPerdidaMetas) throws IOException {
+        if (generos) Rutas.exigirOrigenEnsayo(zip);
+        return ejecutarProtegido(() -> restaurarSoloDatosInterno(zip, generos, confirmarPerdidaMetas));
+    }
+
+    private static Path restaurarSoloDatosInterno(Path zip, boolean generos, ConfirmacionMetas confirmarPerdidaMetas) throws IOException {
+        byte[] original = leerDatosZip(zip);
+        byte[] bytes = original;
         if (generos) bytes = RepositorioJson.prepararRespaldoGeneros(bytes);
         else comprobarContenido(bytes);
+        exigirConfirmacionMetas(original, confirmarPerdidaMetas);
         Files.createDirectories(Rutas.BASE);
+
 
         Path copiaEmergencia = null;
         if (Files.exists(Rutas.DATOS)) {

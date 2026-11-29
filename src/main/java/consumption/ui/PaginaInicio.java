@@ -43,7 +43,11 @@ public class PaginaInicio extends VBox {
     private final boolean modoGeneros;
     private final CampoBusqueda buscador = new CampoBusqueda();
     private final ComboBox<String> orden = new ComboBox<>();
+    private final HBox encabezado = new HBox(10, Terminal.titulo("BIBLIOTECA", null));
+    private FranjaMetas franjaMetas;
+    private Button botonMetas;
     private final Label subtitulo = new Label();
+    private String textoBiblioteca = "";
     private final List<Button> botonesFiltro = new ArrayList<>();
     private final Map<Tier, Button> chipsTier = new EnumMap<>(Tier.class);
     private final Consumer<String> alAgregarTipo;
@@ -89,9 +93,45 @@ public class PaginaInicio extends VBox {
         scroll.setFitToHeight(false);
 
         subtitulo.getStyleClass().add("subtitulo");
-        getChildren().addAll(new VBox(2, Terminal.titulo("BIBLIOTECA", null), subtitulo),
+        getChildren().addAll(new VBox(2, encabezado, subtitulo),
                 crearBarraHerramientas(), crearFilaTier(), zona);
         actualizar();
+    }
+
+    void configurarMetas(Runnable abrir, consumption.model.MetasMensuales.Resultado resultado) {
+        Region espacio = new Region();
+        HBox.setHgrow(espacio, Priority.ALWAYS);
+        botonMetas = Terminal.corchetes(new Button("METAS MES"));
+        botonMetas.setId("metas-abrir");
+        botonMetas.getStyleClass().addAll("pestana", "a2-button");
+        botonMetas.setOnAction(e -> abrir.run());
+        Button decide = Terminal.corchetes(new Button("THE MAW DECIDE"));
+        decide.setId("maw-decide");
+        decide.getStyleClass().addAll("pestana", "a2-button");
+        decide.setAccessibleHelp("Función aún no disponible");
+        encabezado.setAlignment(Pos.CENTER_LEFT);
+        encabezado.getChildren().addAll(espacio, botonMetas, decide);
+        franjaMetas = new FranjaMetas();
+        getChildren().add(1, franjaMetas);
+        actualizarMetas(resultado);
+    }
+
+    void actualizarMetas(consumption.model.MetasMensuales.Resultado resultado) {
+        if (franjaMetas == null) return;
+        if (resultado.equals(franjaMetas.resultado())) return;
+        franjaMetas.actualizar(resultado);
+        botonMetas.setTooltip(new javafx.scene.control.Tooltip(resultado.disponible()
+                ? "Configurar metas del mes" : "METAS NO DISPONIBLES // " + resultado.motivo()));
+        botonMetas.getStyleClass().remove("metas-no-disponibles");
+        if (!resultado.disponible()) botonMetas.getStyleClass().add("metas-no-disponibles");
+        botonMetas.setAccessibleHelp(botonMetas.getTooltip().getText());
+        actualizarSubtitulo();
+    }
+
+    private void actualizarSubtitulo() {
+        boolean noDisponibles = franjaMetas != null && franjaMetas.resultado() != null
+                && !franjaMetas.resultado().disponible();
+        subtitulo.setText("// " + textoBiblioteca + (noDisponibles ? " · METAS NO DISPONIBLES" : ""));
     }
 
     private VBox crearBienvenida() {
@@ -225,7 +265,8 @@ public class PaginaInicio extends VBox {
         long pendientes = visibles.stream().filter(i -> i.getEstado() == Estado.PENDIENTE).count();
         String texto = visibles.size() + (visibles.size() == 1 ? " ITEM" : " ITEMS");
         if (pendientes > 0) texto += " · " + pendientes + (pendientes == 1 ? " PENDIENTE" : " PENDIENTES");
-        subtitulo.setText("// " + texto);
+        textoBiblioteca = texto;
+        actualizarSubtitulo();
 
         boolean sinNada = items.isEmpty();
         bienvenida.setVisible(sinNada);
