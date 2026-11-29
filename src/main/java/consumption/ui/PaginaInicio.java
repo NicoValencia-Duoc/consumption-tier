@@ -5,16 +5,28 @@ import consumption.model.ItemConsumption;
 import consumption.model.ReglasInicio;
 import consumption.model.Tier;
 import consumption.model.Transicion;
+
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
-import javafx.scene.layout.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.IdentityHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -158,7 +170,7 @@ public class PaginaInicio extends VBox {
         for (Tier t : Tier.values()) {
             Button chip = new Button(t.getLetra());
             chip.getStyleClass().add("a2-exento");
-            chip.getStyleClass().addAll("chip-tier", "chip-" + t.getLetra().toLowerCase());
+            chip.getStyleClass().addAll("chip-tier", "chip-" + t.getLetra().toLowerCase(Locale.ROOT));
             chip.setOnAction(e -> {
                 tierActual = (tierActual == t) ? null : t;
                 actualizar();
@@ -197,27 +209,18 @@ public class PaginaInicio extends VBox {
                 .sorted(ReglasInicio.pendientesAlFinal(comparador()))
                 .toList();
 
-        galeria.getChildren().clear();
-        for (ItemConsumption i : visibles) {
-            TarjetaItem tarjeta = new TarjetaItem(i, tarjetasCompactas);
-            tarjeta.setUserData(i);
-            tarjeta.setCursor(Cursor.HAND);
-            tarjeta.setOnMouseClicked(e -> {
-                if (e.getButton() == MouseButton.PRIMARY) alAbrir.accept(i);
-            });
-            tarjeta.setOnContextMenuRequested(e -> {
-                if (menuAbierto != null) menuAbierto.hide();
-                menuAbierto = new MenuAcciones<>(List.of(i), alEditar,
-                        lote -> {
-                            lote.forEach(alFavorito);
-                            actualizar();
-                        },
-                        alCambiarEstado, alEliminar);
-                menuAbierto.show(tarjeta, e.getScreenX(), e.getScreenY());
-                e.consume();
-            });
-            galeria.getChildren().add(tarjeta);
+        Map<ItemConsumption, TarjetaItem> actuales = new IdentityHashMap<>();
+        for (var nodo : galeria.getChildren()) {
+            if (nodo instanceof TarjetaItem tarjeta && tarjeta.getUserData() instanceof ItemConsumption item)
+                actuales.put(item, tarjeta);
         }
+        List<TarjetaItem> tarjetas = new ArrayList<>(visibles.size());
+        for (ItemConsumption i : visibles) {
+            TarjetaItem anterior = actuales.remove(i);
+            var contenido = TarjetaItem.contenidoDe(i, tarjetasCompactas);
+            tarjetas.add(anterior != null && anterior.coincide(contenido) ? anterior : crearTarjeta(i, contenido));
+        }
+        if (!galeria.getChildren().equals(tarjetas)) galeria.getChildren().setAll(tarjetas);
 
         long pendientes = visibles.stream().filter(i -> i.getEstado() == Estado.PENDIENTE).count();
         String texto = visibles.size() + (visibles.size() == 1 ? " ITEM" : " ITEMS");
@@ -232,6 +235,27 @@ public class PaginaInicio extends VBox {
         boolean sinCoincidencias = !sinNada && visibles.isEmpty();
         sinResultados.setVisible(sinCoincidencias);
         sinResultados.setManaged(sinCoincidencias);
+    }
+
+    private TarjetaItem crearTarjeta(ItemConsumption i, TarjetaItem.Contenido contenido) {
+        TarjetaItem tarjeta = new TarjetaItem(contenido, tarjetasCompactas);
+        tarjeta.setUserData(i);
+        tarjeta.setCursor(Cursor.HAND);
+        tarjeta.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.PRIMARY) alAbrir.accept(i);
+        });
+        tarjeta.setOnContextMenuRequested(e -> {
+            if (menuAbierto != null) menuAbierto.hide();
+            menuAbierto = new MenuAcciones<>(List.of(i), alEditar,
+                    lote -> {
+                        lote.forEach(alFavorito);
+                        actualizar();
+                    },
+                    alCambiarEstado, alEliminar);
+            menuAbierto.show(tarjeta, e.getScreenX(), e.getScreenY());
+            e.consume();
+        });
+        return tarjeta;
     }
 
     private boolean coincideConFiltro(ItemConsumption i) {

@@ -1,108 +1,169 @@
 package consumption.data;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.channels.FileChannel;
-import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
-import java.util.*;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Properties;
+import java.util.UUID;
 
 public final class DiarioZipImagenes {
-    private static final Path DIR = Rutas.BASE.resolve("diario-zip-imagenes-b03");
-    private static final Path ACTIVE = DIR.resolve("active");
-    private DiarioZipImagenes() {}
+    private static final Path DIRECTORIO = Rutas.BASE.resolve("diario-zip-imagenes-b03");
+    private static final Path ACTIVO = DIRECTORIO.resolve("active");
 
-    public static void iniciar(List<Path> targets) throws IOException {
-        if (Files.exists(ACTIVE)) throw new IOException("Restauracion ZIP pendiente");
-        Files.createDirectories(DIR);
+    private DiarioZipImagenes() {
+    }
+
+    public static void iniciar(List<Path> destinos) throws IOException {
+        if (Files.exists(ACTIVO)) throw new IOException("Restauracion ZIP pendiente");
+        Files.createDirectories(DIRECTORIO);
         String id = UUID.randomUUID().toString();
-        Path tx = DIR.resolve(id); Files.createDirectory(tx);
-        Properties manifest = new Properties(); manifest.setProperty("id", id);
-        manifest.setProperty("count", Integer.toString(targets.size()));
-        for (int i=0;i<targets.size();i++) {
-            Path target=targets.get(i).toAbsolutePath().normalize();
-            if (!target.startsWith(Rutas.BASE.toAbsolutePath().normalize())) throw new IOException("Ruta fuera de base");
-            if (Files.isSymbolicLink(target)) throw new IOException("Destino simbolico");
-            manifest.setProperty("path."+i, Rutas.BASE.toAbsolutePath().normalize().relativize(target).toString());
-            boolean exists=Files.exists(target, LinkOption.NOFOLLOW_LINKS);
-            manifest.setProperty("exists."+i, Boolean.toString(exists));
-            if(exists) {
-                Path backup=tx.resolve(i+".before"); Files.copy(target, backup);
-                force(backup);
-                manifest.setProperty("sha."+i, digest(backup));
+        Path transaccion = DIRECTORIO.resolve(id);
+        Files.createDirectory(transaccion);
+        Properties manifiesto = new Properties();
+        manifiesto.setProperty("id", id);
+        manifiesto.setProperty("count", Integer.toString(destinos.size()));
+        for (int i = 0; i < destinos.size(); i++) {
+            Path destino = destinos.get(i).toAbsolutePath().normalize();
+            if (!destino.startsWith(Rutas.BASE.toAbsolutePath().normalize())) throw new IOException("Ruta fuera de base");
+            if (Files.isSymbolicLink(destino)) throw new IOException("Destino simbolico");
+            manifiesto.setProperty("path." + i, Rutas.BASE.toAbsolutePath().normalize().relativize(destino).toString());
+            boolean existe = Files.exists(destino, LinkOption.NOFOLLOW_LINKS);
+            manifiesto.setProperty("exists." + i, Boolean.toString(existe));
+            if (existe) {
+                Path respaldo = transaccion.resolve(i + ".before");
+                Files.copy(destino, respaldo);
+                forzar(respaldo);
+                manifiesto.setProperty("sha." + i, huella(respaldo));
             }
         }
-        Path props=tx.resolve("manifest.tmp");
-        try(OutputStream stream=Files.newOutputStream(props)){manifest.store(stream,"ZIP restore before images and JSON");}
-        force(props);
-        Files.move(props,tx.resolve("manifest"),StandardCopyOption.ATOMIC_MOVE);
-        forceDirectory(tx);
-        atomicWrite(ACTIVE,id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        forceDirectory(DIR);
+        Path propiedades = transaccion.resolve("manifest.tmp");
+        try (OutputStream flujo = Files.newOutputStream(propiedades)) {
+            manifiesto.store(flujo, "ZIP restore before images and JSON");
+        }
+        forzar(propiedades);
+        Files.move(propiedades, transaccion.resolve("manifest"), StandardCopyOption.ATOMIC_MOVE);
+        forzarDirectorio(transaccion);
+        escribirAtomico(ACTIVO, id.getBytes(StandardCharsets.UTF_8));
+        forzarDirectorio(DIRECTORIO);
     }
 
     public static void confirmar() throws IOException {
-        if(!Files.exists(ACTIVE)) throw new IOException("No hay diario ZIP activo");
-        String id=Files.readString(ACTIVE).trim();
-        Path tx=DIR.resolve(id);
-        atomicWrite(tx.resolve("committed"),id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        Files.delete(ACTIVE);
-        forceDirectory(DIR);
+        if (!Files.exists(ACTIVO)) throw new IOException("No hay diario ZIP activo");
+        String id = Files.readString(ACTIVO).trim();
+        Path transaccion = DIRECTORIO.resolve(id);
+        escribirAtomico(transaccion.resolve("committed"), id.getBytes(StandardCharsets.UTF_8));
+        Files.delete(ACTIVO);
+        forzarDirectorio(DIRECTORIO);
     }
 
     public static void recuperarPendiente() throws IOException {
-        try { BarreraEscritura.conBloqueo(() -> { recuperarInterno(); return null; }); }
-        catch(IOException e){throw e;}catch(Exception e){throw new IOException("Recuperacion ZIP fallida",e);}
+        try {
+            BarreraEscritura.conBloqueo(() -> {
+                recuperarInterno();
+                return null;
+            });
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Recuperacion ZIP fallida", e);
+        }
     }
+
     private static void recuperarInterno() throws IOException {
-        if(!Files.exists(ACTIVE)) return;
-        String id=Files.readString(ACTIVE).trim();
-        if(!id.matches("[0-9a-fA-F-]{36}")) throw new IOException("ID de diario ZIP invalido");
-        Path tx=DIR.resolve(id);
-        Properties p=new Properties();
-        try(InputStream in=Files.newInputStream(tx.resolve("manifest"))){p.load(in);}
-        if(!id.equals(p.getProperty("id"))) throw new IOException("Diario ZIP no coincide");
-        if(Files.exists(tx.resolve("committed"))) {
-            if(!id.equals(Files.readString(tx.resolve("committed")).trim()))throw new IOException("Commit ZIP invalido");
-            Files.delete(ACTIVE); return;
+        if (!Files.exists(ACTIVO)) return;
+        String id = Files.readString(ACTIVO).trim();
+        if (!id.matches("[0-9a-fA-F-]{36}")) throw new IOException("ID de diario ZIP invalido");
+        Path transaccion = DIRECTORIO.resolve(id);
+        Properties manifiesto = new Properties();
+        try (InputStream entrada = Files.newInputStream(transaccion.resolve("manifest"))) {
+            manifiesto.load(entrada);
         }
-        int count=Integer.parseInt(p.getProperty("count","-1"));
-        if(count<2 || count>10002) throw new IOException("Cantidad invalida de destinos");
-        List<Path> targets=new ArrayList<>();
-        for(int i=0;i<count;i++) {
-            String relative=p.getProperty("path."+i);
-            if(relative==null)throw new IOException("Falta destino en diario");
-            Path target=Rutas.BASE.resolve(relative).toAbsolutePath().normalize();
-            if(!target.startsWith(Rutas.BASE.toAbsolutePath().normalize()) || Files.isSymbolicLink(target))throw new IOException("Destino inseguro");
-            String exists=p.getProperty("exists."+i);
-            if("true".equals(exists)) {
-                Path before=tx.resolve(i+".before");
-                if(!Files.isRegularFile(before) || !digest(before).equals(p.getProperty("sha."+i)))throw new IOException("Snapshot alterado: "+i);
-            } else if(!"false".equals(exists))throw new IOException("Flag invalido");
-            targets.add(target);
+        if (!id.equals(manifiesto.getProperty("id"))) throw new IOException("Diario ZIP no coincide");
+        if (Files.exists(transaccion.resolve("committed"))) {
+            if (!id.equals(Files.readString(transaccion.resolve("committed")).trim())) throw new IOException("Confirmacion ZIP invalida");
+            Files.delete(ACTIVO);
+            return;
         }
-        for(int i=0;i<count;i++) {
-            Path target=targets.get(i);
-            if("true".equals(p.getProperty("exists."+i))) {
-                Files.createDirectories(target.getParent());
-                Path temp=Files.createTempFile(target.getParent(),"zip-rollback-",".tmp");
-                try { Files.copy(tx.resolve(i+".before"),temp,StandardCopyOption.REPLACE_EXISTING);force(temp);
-                    RecuperacionDatos.mover(temp,target); }
-                finally {Files.deleteIfExists(temp);}
-            } else Files.deleteIfExists(target);
+        int cantidad = Integer.parseInt(manifiesto.getProperty("count","-1"));
+        if (cantidad < 2 || cantidad > 10002) throw new IOException("Cantidad invalida de destinos");
+        List<Path> destinos = new ArrayList<>();
+        for (int i = 0; i < cantidad; i++) {
+            String relativa = manifiesto.getProperty("path." + i);
+            if (relativa == null) throw new IOException("Falta destino en diario");
+            Path destino = Rutas.BASE.resolve(relativa).toAbsolutePath().normalize();
+            if (!destino.startsWith(Rutas.BASE.toAbsolutePath().normalize()) || Files.isSymbolicLink(destino)) throw new IOException("Destino inseguro");
+            String existe = manifiesto.getProperty("exists." + i);
+            if ("true".equals(existe)) {
+                Path anterior = transaccion.resolve(i + ".before");
+                if (!Files.isRegularFile(anterior) || !huella(anterior).equals(manifiesto.getProperty("sha." + i))) throw new IOException("Instantanea alterada: "+i);
+            } else if (!"false".equals(existe)) throw new IOException("Indicador invalido");
+            destinos.add(destino);
         }
-        Files.delete(ACTIVE); forceDirectory(DIR);
+        for (int i = 0; i < cantidad; i++) {
+            Path destino = destinos.get(i);
+            if ("true".equals(manifiesto.getProperty("exists." + i))) {
+                Files.createDirectories(destino.getParent());
+                Path temporal = Files.createTempFile(destino.getParent(),"zip-rollback-",".tmp");
+                try {
+                    Files.copy(transaccion.resolve(i + ".before"), temporal, StandardCopyOption.REPLACE_EXISTING);
+                    forzar(temporal);
+                    RecuperacionDatos.mover(temporal, destino);
+                } finally {
+                    Files.deleteIfExists(temporal);
+                }
+            } else Files.deleteIfExists(destino);
+        }
+        Files.delete(ACTIVO);
+        forzarDirectorio(DIRECTORIO);
     }
-    private static String digest(Path file) throws IOException {
-        try {MessageDigest md=MessageDigest.getInstance("SHA-256");
-            try(InputStream in=Files.newInputStream(file)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)md.update(b,0,n);}
-            return HexFormat.of().formatHex(md.digest());
-        }catch(java.security.NoSuchAlgorithmException e){throw new IOException(e);}
+
+    private static String huella(Path archivo) throws IOException {
+        try {
+            MessageDigest resumen = MessageDigest.getInstance("SHA-256");
+            try (InputStream entrada = Files.newInputStream(archivo)) {
+                byte[] buffer = new byte[8192];
+                int leidos;
+                while ((leidos = entrada.read(buffer)) != -1) resumen.update(buffer, 0, leidos);
+            }
+            return HexFormat.of().formatHex(resumen.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
     }
-    private static void force(Path file) throws IOException {try(FileChannel ch=FileChannel.open(file,StandardOpenOption.READ)){ch.force(true);}}
-    private static void forceDirectory(Path dir) {try(FileChannel ch=FileChannel.open(dir,StandardOpenOption.READ)){ch.force(true);}catch(IOException|UnsupportedOperationException ignored){}}
-    private static void atomicWrite(Path dest,byte[] data)throws IOException {
-        Path temp=Files.createTempFile(dest.getParent(),"journal-",".tmp");
-        try {Files.write(temp,data);force(temp);Files.move(temp,dest,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
-        finally {Files.deleteIfExists(temp);}
+
+    private static void forzar(Path archivo) throws IOException {
+        try (FileChannel canal = FileChannel.open(archivo, StandardOpenOption.READ)) {
+            canal.force(true);
+        }
+    }
+
+    private static void forzarDirectorio(Path directorio) {
+        try (FileChannel canal = FileChannel.open(directorio, StandardOpenOption.READ)) {
+            canal.force(true);
+        } catch (IOException | UnsupportedOperationException ignorada) {
+        }
+    }
+
+    private static void escribirAtomico(Path destino, byte[] datos) throws IOException {
+        Path temporal = Files.createTempFile(destino.getParent(),"journal-",".tmp");
+        try {
+            Files.write(temporal, datos);
+            forzar(temporal);
+            Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporal);
+        }
     }
 }

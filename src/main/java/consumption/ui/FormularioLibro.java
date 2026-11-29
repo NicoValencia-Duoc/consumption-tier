@@ -4,6 +4,7 @@ import consumption.model.Estado;
 import consumption.model.Libro;
 
 import javafx.scene.control.TextField;
+
 import java.util.List;
 
 
@@ -19,10 +20,10 @@ public class FormularioLibro extends FormularioItem<Libro> {
     @Override protected String nombreTipo() { return "LIBRO"; }
 
     @Override protected void agregarCamposPropios() {
-        agregarFila("AUTORIA", autor);
+        agregarFilaBorrador("AUTORIA", autor, "AUTORIA#T0");
         agregarCampoGenero(genero);
-        agregarFila("PAGINAS", paginas);
-        agregarFila("AÑO", anio);
+        agregarFilaBorrador("PAGINAS", paginas, "PAGINAS#T0");
+        agregarFilaBorrador("AÑO", anio, "AÑO#T0");
     }
 
     @Override protected void cargarPropios(Libro l) {

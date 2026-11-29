@@ -1,23 +1,31 @@
 package consumption.ui;
 
 
-import consumption.model.ItemConsumption;
+import consumption.data.GestorImagenes;
 import consumption.model.Estado;
 import consumption.model.Formato;
+import consumption.model.ItemConsumption;
 import consumption.model.Numeracion;
 import consumption.model.ReglasInicio;
-import consumption.model.Transicion;
 import consumption.model.ReglasTermino;
+import consumption.model.Transicion;
 
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import consumption.data.GestorImagenes;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 public class PaginaDetalle extends VBox{
@@ -58,7 +66,7 @@ public class PaginaDetalle extends VBox{
 
         String conQuien = item.getConQuien();
         Label tituloComentario = new Label(conQuien.isEmpty()
-                ? "COMENTARIO.LOG" : "COMENTARIO.LOG · CON " + conQuien.toUpperCase());
+                ? "COMENTARIO.LOG" : "COMENTARIO.LOG · CON " + conQuien.toUpperCase(Locale.ROOT));
         tituloComentario.getStyleClass().add("subtitulo");
 
         TextArea comentario = new TextArea(item.getComentario());

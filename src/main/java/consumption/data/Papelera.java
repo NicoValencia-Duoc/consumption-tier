@@ -1,15 +1,36 @@
 package consumption.data;
 
-import com.google.gson.*;
-import consumption.model.*;
+import consumption.model.ItemConsumption;
+import consumption.model.Juego;
+import consumption.model.Libro;
+import consumption.model.Numeracion;
+import consumption.model.Pelicula;
+import consumption.model.Serie;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 
 public final class Papelera {
     public static final int DIAS_RETENCION = 15;
@@ -245,7 +266,9 @@ public final class Papelera {
         } finally {
             if (temporal != null) {
                 try { Files.deleteIfExists(temporal); }
-                catch (IOException ignorada) { }
+                catch (IOException ex) {
+                    System.err.println("No se pudo limpiar el temporal de papelera: " + ex.getClass().getSimpleName());
+                }
             }
         }
     }

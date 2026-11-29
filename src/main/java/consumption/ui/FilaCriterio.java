@@ -1,6 +1,7 @@
 package consumption.ui;
 
 import consumption.model.Formato;
+
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;

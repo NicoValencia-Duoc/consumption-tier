@@ -1,92 +1,154 @@
 package consumption.data;
 
-import java.io.*;
-import java.nio.channels.*;
-import java.nio.file.*;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Properties;
+import java.util.UUID;
 
 public final class DiarioRestauracion {
-    private static final Path DIR = Rutas.BASE.resolve("diario-restauracion-c14");
-    private static final Path ACTIVE = DIR.resolve("active");
-    private static final Path LOCK = DIR.resolve("operation.lock");
-    private static final List<Path> TARGETS = List.of(Rutas.DATOS, Rutas.PAPELERA);
-    private DiarioRestauracion() {}
-    private static final ThreadLocal<Boolean> EN_TX = ThreadLocal.withInitial(() -> false);
-    static boolean enTransaccion() { return EN_TX.get(); }
-    @FunctionalInterface public interface Trabajo { void ejecutar() throws Exception; }
-    private static void atomic(Path dest, byte[] bytes) throws IOException {
-        Files.createDirectories(dest.getParent());
-        Path temp = Files.createTempFile(dest.getParent(), "journal-", ".tmp");
-        try {
-            try(FileChannel ch = FileChannel.open(temp, StandardOpenOption.WRITE)) {
-                var buffer = java.nio.ByteBuffer.wrap(bytes);
-                while (buffer.hasRemaining()) ch.write(buffer);
-                ch.force(true);
-            }
-            Files.move(temp, dest, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } finally { Files.deleteIfExists(temp); }
+    private static final Path DIRECTORIO = Rutas.DIARIO_RESTAURACION;
+    private static final Path ACTIVO = Rutas.DIARIO_ACTIVO;
+    private static final List<Path> DESTINOS = List.of(Rutas.DATOS, Rutas.PAPELERA);
+
+    private static final ThreadLocal<Boolean> EN_TRANSACCION = ThreadLocal.withInitial(() -> false);
+
+    private DiarioRestauracion() {
     }
-    private static String sha(byte[] bytes) throws Exception {
+
+    static boolean enTransaccion() {
+        return EN_TRANSACCION.get();
+    }
+    @FunctionalInterface
+    public interface Trabajo {
+        void ejecutar() throws Exception;
+    }
+
+    private static void escribirAtomico(Path destino, byte[] bytes) throws IOException {
+        Rutas.exigirPerfilSeguro();
+        Files.createDirectories(destino.getParent());
+        Path temporal = Files.createTempFile(destino.getParent(), "journal-", ".tmp");
+        try {
+            try (FileChannel canal = FileChannel.open(temporal, StandardOpenOption.WRITE)) {
+                var buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) canal.write(buffer);
+                canal.force(true);
+            }
+            Files.move(temporal, destino, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temporal);
+        }
+    }
+
+    private static String huella(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
-    private static <T> T locked(Callable<T> action) throws Exception {
-        return BarreraEscritura.conBloqueo(action::call);
+
+    private static <T> T conBloqueo(Operacion<T> accion) throws Exception {
+        return BarreraEscritura.conBloqueo(accion::ejecutar);
     }
-    @FunctionalInterface private interface Callable<T> { T call() throws Exception; }
-    public static void recuperarAntesDeCargar() throws Exception { locked(() -> {recoverLocked();return null;}); }
+    @FunctionalInterface
+    private interface Operacion<T> {
+        T ejecutar() throws Exception;
+    }
+
+    public static void recuperarAntesDeCargar() throws Exception {
+        conBloqueo(() -> {
+            recuperarConBloqueo();
+            return null;
+        });
+    }
+
     public static void ejecutar(Trabajo trabajo) throws Exception {
-        locked(() -> {
-            recoverLocked();
-            String id=UUID.randomUUID().toString(); Path tx=DIR.resolve(id); Files.createDirectory(tx);
-            Properties manifest=new Properties();manifest.setProperty("id",id);
-            for(int i=0;i<TARGETS.size();i++) {
-                Path file=TARGETS.get(i);boolean exists=Files.exists(file);
-                manifest.setProperty("f"+i+".exists",Boolean.toString(exists));
-                if(exists){byte[] b=Files.readAllBytes(file);atomic(tx.resolve("f"+i+".before"),b);
-                    manifest.setProperty("f"+i+".sha",sha(b));manifest.setProperty("f"+i+".size",Integer.toString(b.length));}
+        conBloqueo(() -> {
+            recuperarConBloqueo();
+            String id = UUID.randomUUID().toString();
+            Path transaccion = DIRECTORIO.resolve(id);
+            Files.createDirectory(transaccion);
+            Properties manifiesto = new Properties();
+            manifiesto.setProperty("id", id);
+            for (int i = 0; i < DESTINOS.size(); i++) {
+                Path archivo = DESTINOS.get(i);
+                boolean existe = Files.exists(archivo);
+                manifiesto.setProperty("f" + i + ".exists", Boolean.toString(existe));
+                if (existe) {
+                    byte[] contenido = Files.readAllBytes(archivo);
+                    escribirAtomico(transaccion.resolve("f" + i + ".before"), contenido);
+                    manifiesto.setProperty("f" + i + ".sha", huella(contenido));
+                    manifiesto.setProperty("f" + i + ".size", Integer.toString(contenido.length));
+                }
             }
-            ByteArrayOutputStream out=new ByteArrayOutputStream();manifest.store(out,"C14 experimental journal");
-            atomic(tx.resolve("manifest"),out.toByteArray());atomic(ACTIVE,id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            ByteArrayOutputStream salida = new ByteArrayOutputStream();
+            manifiesto.store(salida, "C14 experimental journal");
+            escribirAtomico(transaccion.resolve("manifest"), salida.toByteArray());
+            escribirAtomico(ACTIVO, id.getBytes(StandardCharsets.UTF_8));
             try {
-                EN_TX.set(true);
-                try { trabajo.ejecutar(); } finally { EN_TX.remove(); }
-                atomic(tx.resolve("committed"),id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                Files.delete(ACTIVE);
-            } catch(Exception ex) {
-                try {recoverLocked();}catch(Exception failure){ex.addSuppressed(failure);}
+                EN_TRANSACCION.set(true);
+                try {
+                    trabajo.ejecutar();
+                } finally {
+                    EN_TRANSACCION.remove();
+                }
+                Rutas.exigirPerfilSeguro();
+                escribirAtomico(transaccion.resolve("committed"), id.getBytes(StandardCharsets.UTF_8));
+                Files.delete(ACTIVO);
+            } catch (Exception ex) {
+                try {
+                    recuperarConBloqueo();
+                } catch (Exception fallo) {
+                    ex.addSuppressed(fallo);
+                }
                 throw ex;
             }
             return null;
         });
     }
-    private static void recoverLocked() throws Exception {
-        if(!Files.exists(ACTIVE))return;
-        String id=Files.readString(ACTIVE).trim();
-        if(!id.matches("[0-9a-fA-F-]{36}"))throw new IOException("Invalid transaction id");
-        Path tx=DIR.resolve(id);Properties manifest=new Properties();
-        try(InputStream in=Files.newInputStream(tx.resolve("manifest"))){manifest.load(in);}
-        if(!id.equals(manifest.getProperty("id")))throw new IOException("Mismatched manifest id");
-        if(Files.exists(tx.resolve("committed"))){
-            if(!id.equals(Files.readString(tx.resolve("committed")).trim()))throw new IOException("Mismatched commit id");
-            Files.delete(ACTIVE);return;
+
+    private static void recuperarConBloqueo() throws Exception {
+        Rutas.exigirPerfilSeguro();
+        if (!Files.exists(ACTIVO)) return;
+        String id = Files.readString(ACTIVO).trim();
+        if (!id.matches("[0-9a-fA-F-]{36}")) throw new IOException("Identificador de transaccion invalido");
+        Path transaccion = DIRECTORIO.resolve(id);
+        Properties manifiesto = new Properties();
+        try (InputStream entrada = Files.newInputStream(transaccion.resolve("manifest"))) {
+            manifiesto.load(entrada);
         }
-        List<byte[]> restore=new ArrayList<>();
-        for(int i=0;i<TARGETS.size();i++) {
-            String flag=manifest.getProperty("f"+i+".exists");
-            if("false".equals(flag))restore.add(null);
-            else if("true".equals(flag)) {
-                byte[] b=Files.readAllBytes(tx.resolve("f"+i+".before"));
-                if(!sha(b).equals(manifest.getProperty("f"+i+".sha")) || b.length!=Long.parseLong(manifest.getProperty("f"+i+".size","-1")))
-                    throw new IOException("Invalid snapshot "+i);
-                restore.add(b);
-            } else throw new IOException("Invalid existence flag "+i);
+        if (!id.equals(manifiesto.getProperty("id"))) throw new IOException("Identificador del manifiesto no coincide");
+        if (Files.exists(transaccion.resolve("committed"))) {
+            if (!id.equals(Files.readString(transaccion.resolve("committed")).trim())) throw new IOException("Identificador de confirmacion no coincide");
+            Files.delete(ACTIVO);
+            return;
         }
-        for(int i=0;i<TARGETS.size();i++) {
-            if(i==1 && Boolean.getBoolean("maw.c17.failRollbackSecond")) throw new IOException("C17 injected failure during rollback second file");
-            if(restore.get(i)==null)Files.deleteIfExists(TARGETS.get(i));
-            else atomic(TARGETS.get(i),restore.get(i));
+        List<byte[]> contenidos = new ArrayList<>();
+        for (int i = 0; i < DESTINOS.size(); i++) {
+            String indicador = manifiesto.getProperty("f" + i + ".exists");
+            if ("false".equals(indicador)) contenidos.add(null);
+            else if ("true".equals(indicador)) {
+                byte[] contenido = Files.readAllBytes(transaccion.resolve("f" + i + ".before"));
+                if (!huella(contenido).equals(manifiesto.getProperty("f" + i + ".sha"))
+                        || contenido.length != Long.parseLong(manifiesto.getProperty("f" + i + ".size", "-1")))
+                    throw new IOException("Instantanea invalida: "+i);
+                contenidos.add(contenido);
+            } else throw new IOException("Indicador de existencia invalido: "+i);
         }
-        Files.delete(ACTIVE);
+        for (int i = 0; i < DESTINOS.size(); i++) {
+            if (i == 1 && Boolean.getBoolean("maw.c17.failRollbackSecond"))
+                throw new IOException("C17 fallo inyectado durante la restauracion del segundo archivo");
+            if (contenidos.get(i) == null) Files.deleteIfExists(DESTINOS.get(i));
+            else escribirAtomico(DESTINOS.get(i), contenidos.get(i));
+        }
+        Files.delete(ACTIVO);
     }
 }

@@ -1,10 +1,5 @@
 package consumption.data;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -12,14 +7,16 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 public final class LimpiezaImagenes {
     private static final Path CUARENTENA = Rutas.BASE.resolve("imagenes-cuarentena");
@@ -67,7 +64,7 @@ public final class LimpiezaImagenes {
         try {
             Set<String> usadas = new HashSet<>();
             leerReferencias(Rutas.DATOS, usadas, true);
-             leerReferencias(Rutas.PAPELERA, usadas, false);
+            leerReferencias(Rutas.PAPELERA, usadas, false);
 
             List<Candidata> candidatas = new ArrayList<>();
             if (!Files.exists(Rutas.IMAGENES, LinkOption.NOFOLLOW_LINKS)) {

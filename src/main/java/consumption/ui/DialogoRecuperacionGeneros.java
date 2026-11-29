@@ -2,10 +2,21 @@ package consumption.ui;
 
 import consumption.data.RecuperacionGeneros;
 import consumption.model.NombreGenero;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
+
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Window;
-import java.util.*;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 final class DialogoRecuperacionGeneros {
     private DialogoRecuperacionGeneros() {}

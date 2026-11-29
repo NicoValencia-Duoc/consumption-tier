@@ -4,6 +4,7 @@ import consumption.model.Estado;
 import consumption.model.Serie;
 
 import javafx.scene.control.TextField;
+
 import java.util.List;
 
 public class FormularioSerie extends FormularioItem<Serie> {
@@ -21,12 +22,12 @@ public class FormularioSerie extends FormularioItem<Serie> {
 
     @Override protected void agregarCamposPropios() {
         origen.setPromptText("OPCIONAL");
-        agregarFila("CREADOR", creador);
+        agregarFilaBorrador("CREADOR", creador, "CREADOR#T0");
         agregarCampoGenero(genero);
-        agregarFila("AÑO DE ESTRENO", anio);
-        agregarFila("TEMPORADAS", temporadas);
-        agregarFila("EPISODIOS TOTALES", episodios);
-        agregarFila("ORIGEN", origen);
+        agregarFilaBorrador("AÑO DE ESTRENO", anio, "AÑO DE ESTRENO#T0");
+        agregarFilaBorrador("TEMPORADAS", temporadas, "TEMPORADAS#T0");
+        agregarFilaBorrador("EPISODIOS TOTALES", episodios, "EPISODIOS TOTALES#T0");
+        agregarFilaBorrador("ORIGEN", origen, "ORIGEN#T0");
     }
 
     @Override protected void cargarPropios(Serie s) {

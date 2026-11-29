@@ -1,8 +1,5 @@
 package consumption.data;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonParseException;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -10,7 +7,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 
 public class Preferencias {
 
@@ -124,7 +125,7 @@ public class Preferencias {
         String t = (n == null) ? "" : n.trim();
         if (t.isEmpty()) return NOMBRE_INICIAL;
         if (t.length() > MAX_NOMBRE) t = t.substring(0, MAX_NOMBRE).trim();
-        return t.substring(0, 1).toUpperCase() + t.substring(1);
+        return t.substring(0, 1).toUpperCase(Locale.ROOT) + t.substring(1);
     }
 
     public static Preferencias cargar() {

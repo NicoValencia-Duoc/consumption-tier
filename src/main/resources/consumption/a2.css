@@ -1,12 +1,10 @@
 /* Experimental: opt-in for eligible Button instances, not navigation or selection. */
-.button.a2-button:hover, .button.a2-button.boton-accion:hover, .dialog-pane .button.a2-button:hover, .button.a2-button.boton-accion:hover,
-.cal-panel .button.a2-button:hover, .button.a2-button.boton-accion:hover, .button.pestana.a2-button:hover {
+.button.a2-button:hover, .button.a2-button.boton-accion:hover, .dialog-pane .button.a2-button:hover, .cal-panel .button.a2-button:hover, .button.pestana.a2-button:hover {
     -fx-background-color: -c-a2-hover;
     -fx-text-fill: -c-tx;
     -fx-border-color: -c-y;
 }
-.button.a2-button:pressed, .button.a2-button.boton-accion:pressed, .dialog-pane .button.a2-button:pressed, .button.a2-button.boton-accion:pressed,
-.cal-panel .button.a2-button:pressed, .button.a2-button.boton-accion:pressed, .button.pestana.a2-button:pressed {
+.button.a2-button:pressed, .button.a2-button.boton-accion:pressed, .dialog-pane .button.a2-button:pressed, .cal-panel .button.a2-button:pressed, .button.pestana.a2-button:pressed {
     -fx-background-color: -c-y;
     -fx-text-fill: -c-yt;
     -fx-border-color: -c-y;

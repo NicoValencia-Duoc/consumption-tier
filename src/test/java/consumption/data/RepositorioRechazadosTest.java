@@ -29,6 +29,7 @@ class RepositorioRechazadosTest {
     }
 
     private static RepositorioJson conRechazado() throws Exception {
+        Files.createDirectories(Rutas.BASE);
         Files.writeString(Rutas.DATOS,
                 "{\"versionFormato\":1,\"juegos\":[17],\"libros\":[],\"peliculas\":[],\"series\":[]}");
         RepositorioJson repo = new RepositorioJson();

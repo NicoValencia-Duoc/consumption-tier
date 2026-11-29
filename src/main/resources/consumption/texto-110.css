@@ -1,5 +1,5 @@
 /* THE MAW: escala tipografica de prueba; sin cambios de color ni efectos. */
-.root { -fx-font-size: 16.50px; }
+
 .logo { -fx-font-size: 22.00px; }
 .cancion { -fx-font-size: 13.20px; }
 .subtitulo { -fx-font-size: 13.20px; }
@@ -13,11 +13,11 @@
 .tier { -fx-font-size: 15.40px; }
 .tier-chico { -fx-font-size: 13.20px; }
 .tier-grande { -fx-font-size: 24.20px; }
-.chip-tier { -fx-font-size: 13.20px; }
+
 .barrita-texto { -fx-font-size: 12.10px; }
 .titulo-detalle { -fx-font-size: 28.60px; }
 .dialog-pane > .header-panel .label { -fx-font-size: 15.40px; }
-.seccion-form { -fx-font-size: 13.20px; }
+
 .etiqueta-form { -fx-font-size: 14.30px; }
 .error-campo { -fx-font-size: 13.20px; }
 .chip { -fx-font-size: 13.20px; }

@@ -1,26 +1,25 @@
 package consumption.ui;
 
-import javafx.geometry.Rectangle2D;
-import javafx.scene.Node;
-import javafx.scene.control.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
+import javafx.scene.paint.Color;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.control.DialogPane;
-import javafx.scene.control.Alert;
-import javafx.scene.layout.Region;
-import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import javafx.stage.Window;
-import javafx.stage.Screen;
-import javafx.geometry.Rectangle2D;
-import javafx.stage.Window;
-import javafx.stage.Screen;
-import javafx.geometry.Rectangle2D;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 public final class Terminal {
 
@@ -31,6 +30,18 @@ public final class Terminal {
 
     public static void registrarVentanaPrincipal(Stage stage) {
         ventanaPrincipal = stage;
+    }
+
+    static void fondoTematico(Dialog<?> dialogo) {
+        var panel = dialogo.getDialogPane();
+        var escena = panel.getScene();
+        if (escena == null) return;
+        for (Tema tema : Tema.values()) {
+            if (panel.getStylesheets().stream().anyMatch(hoja -> hoja.endsWith(tema.getRecurso()))) {
+                escena.setFill(Color.web(tema.getFondo()));
+                return;
+            }
+        }
     }
 
     public static void prepararCentrado(Dialog<?> dialogo) {

@@ -1,9 +1,5 @@
 package consumption.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +10,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 
 public final class BorradorFormulario {
     private static final int VERSION = 1;
@@ -61,12 +61,12 @@ public final class BorradorFormulario {
 
     public static RecuperacionGeneros.Plan prepararGeneros(Datos datos, consumption.model.BibliotecaGeneros biblioteca,
                                                            String generoLegado) {
-        consumption.model.AmbitoGenero ambito = switch (datos.tipo) {
-            case "JUEGO" -> consumption.model.AmbitoGenero.JUEGOS;
-            case "LIBRO" -> consumption.model.AmbitoGenero.LIBROS;
-            case "PELICULA", "SERIE" -> consumption.model.AmbitoGenero.AUDIOVISUAL;
-            default -> throw new IllegalArgumentException("Tipo de borrador desconocido.");
-        };
+        consumption.model.AmbitoGenero ambito;
+        try {
+            ambito = consumption.model.AmbitoGenero.deTipo(datos.tipo.concat("S"));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Tipo de borrador desconocido.");
+        }
         return RecuperacionGeneros.preparar(biblioteca, ambito,
                 datos.generos == null ? java.util.List.of() : datos.generos,
                 generoLegado, datos.generos != null);
@@ -122,7 +122,7 @@ public final class BorradorFormulario {
         BarreraEscritura.escritura(() -> {
             try {
                 Files.deleteIfExists(ruta(tipo));
-        } catch (IOException ex) {
+            } catch (IOException ex) {
                 throw new IllegalStateException("No se pudo borrar el borrador: " + ex.getMessage(), ex);
             }
         });

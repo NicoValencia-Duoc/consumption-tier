@@ -1,53 +1,59 @@
 package consumption.ui;
 
-import consumption.data.RepositorioJson;
-import consumption.data.Rutas;
-import consumption.model.*;
-import consumption.data.GestorImagenes;
-import consumption.data.RecuperacionDatos;
-import consumption.data.RespaldoZip;
-import consumption.data.Preferencias;
-import consumption.data.Papelera;
-import consumption.data.DiarioRestauracion;
 import consumption.data.EliminacionTransaccional;
-import consumption.data.LimpiezaImagenes;
-import java.util.Set;
-import java.util.HashSet;
+import consumption.data.Papelera;
+import consumption.data.Preferencias;
+import consumption.data.RepositorioJson;
+import consumption.model.Estado;
+import consumption.model.GraficosEstadisticas;
+import consumption.model.ItemConsumption;
+import consumption.model.Juego;
+import consumption.model.Libro;
+import consumption.model.NivelMaw;
+import consumption.model.Numeracion;
+import consumption.model.Pelicula;
+import consumption.model.RachaMaw;
+import consumption.model.Serie;
+import consumption.model.Transicion;
+import consumption.model.TransicionPersistida;
+
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
-import javafx.scene.layout.*;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.function.Supplier;
-import javafx.stage.FileChooser;
-import java.io.File;
-import java.io.IOException;
-import java.time.LocalDate;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import java.util.Optional;
-import java.util.function.Consumer;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.awt.Desktop;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class VentanaPrincipal extends VBox {
 
     private final List<ItemConsumption> items;
     private final RepositorioJson repositorio;
     private final Preferencias preferencias;
+    private final FabricaTablas fabricaTablas;
+    private final OperacionesFormulario operacionesFormulario;
     private final Cabecera cabecera;
     private final StackPane contenido = new StackPane();
     private String pestanaActual = "INICIO";
     private GraficosEstadisticas.FiltroGenero filtroRanking = GraficosEstadisticas.FiltroGenero.TODOS;
     private final Aviso aviso = new Aviso();
     private final Papelera papelera = new Papelera();
+    private final OperacionesRegistros operacionesRegistros;
     private final AccionesDatos datos;
     private final Pane capaEfectos = new Pane();
     private AccionesVisuales acciones;
@@ -78,6 +84,9 @@ public class VentanaPrincipal extends VBox {
         this.items = items;
         this.repositorio = repositorio;
         this.preferencias = preferencias;
+        this.fabricaTablas = new FabricaTablas(items, repositorio, preferencias);
+        this.operacionesFormulario = new OperacionesFormulario(items, repositorio);
+        this.operacionesRegistros = new OperacionesRegistros(items, repositorio, papelera);
         this.datos = new AccionesDatos(items, repositorio, papelera, aviso,
                 () -> getScene().getWindow(), this::hojas, () -> mostrar(pestanaActual));
         if (Numeracion.asignar(items)) repositorio.guardar(items);
@@ -196,63 +205,32 @@ public class VentanaPrincipal extends VBox {
         return (int) items.stream().filter(tipo::isInstance).count();
     }
 
-    private BibliotecaGeneros bibliotecaParaVista() {
-        return repositorio.usaGeneros() ? repositorio.bibliotecaGeneros() : null;
-    }
-
     private Node paginaJuegos() {
-        List<Juego> juegos = items.stream().filter(Juego.class::isInstance).map(Juego.class::cast).toList();
-        PaginaTabla<Juego> p = new PaginaTabla<>("JUEGOS", juegos, preferencias, bibliotecaParaVista());
-        p.agregarColumna("plataforma", "PLATAFORMA", Juego::getPlataforma, true);
-        p.agregarColumna("genero", "GENERO", Juego::generosTexto, true);
-        p.agregarColumna("desarrollador", "DESARROLLADORA", Juego::getDesarrollador, false);
-        p.agregarColumna("anio", "AÑO", Juego::getAnio, false);
-        p.agregarColumna("horas", "HORAS", Juego::getHorasJugadas, false);
+        PaginaTabla<Juego> p = fabricaTablas.paginaJuegos();
         conectar(p, FormularioJuego::new);
         return p;
     }
 
     private Node paginaLibros() {
-        List<Libro> libros = items.stream().filter(Libro.class::isInstance).map(Libro.class::cast).toList();
-        PaginaTabla<Libro> p = new PaginaTabla<>("LIBROS", libros, preferencias, bibliotecaParaVista());
-        p.agregarColumna("autor", "AUTORIA", Libro::getAutor, true);
-        p.agregarColumna("genero", "GENERO", Libro::generosTexto, true);
-        p.agregarColumna("paginas", "PAGINAS", Libro::getPaginas, false);
-        p.agregarColumna("anio", "AÑO", Libro::getAnio, false);
+        PaginaTabla<Libro> p = fabricaTablas.paginaLibros();
         conectar(p, FormularioLibro::new);
         return p;
     }
 
     private Node paginaPeliculas() {
-        List<Pelicula> peliculas = items.stream().filter(Pelicula.class::isInstance).map(Pelicula.class::cast).toList();
-        PaginaTabla<Pelicula> p = new PaginaTabla<>("PELICULAS", peliculas, preferencias, bibliotecaParaVista());
-        p.agregarColumna("director", "DIRIGIDA POR", Pelicula::getDirector, true);
-        p.agregarColumna("genero", "GENERO", Pelicula::generosTexto, true);
-        p.agregarColumna("duracion", "DURACION (MIN)", Pelicula::getDuracionMin, false);
-        p.agregarColumna("anio", "AÑO", Pelicula::getAnio, false);
+        PaginaTabla<Pelicula> p = fabricaTablas.paginaPeliculas();
         conectar(p, FormularioPelicula::new);
         return p;
     }
 
     private Node paginaSeries() {
-        List<Serie> series = items.stream().filter(Serie.class::isInstance).map(Serie.class::cast).toList();
-        PaginaTabla<Serie> p = new PaginaTabla<>("SERIES", series, preferencias, bibliotecaParaVista());
-        p.agregarColumna("creador", "CREADOR", Serie::getCreador, true);
-        p.agregarColumna("genero", "GENERO", Serie::generosTexto, true);
-        p.agregarColumna("temporadas", "TEMPORADAS", Serie::getTemporadas, false);
-        p.agregarColumna("episodios", "EPISODIOS", Serie::getEpisodios, false);
-        p.agregarColumna("anio", "AÑO", Serie::getAnio, false);
-        p.agregarColumna("origen", "ORIGEN", s -> s.getOrigen().isEmpty() ? "-" : s.getOrigen(), false);
+        PaginaTabla<Serie> p = fabricaTablas.paginaSeries();
         conectar(p, FormularioSerie::new);
         return p;
     }
 
     private Node paginaPendientes() {
-        List<ItemConsumption> pendientes = items.stream()
-                .filter(i -> i.getEstado() == Estado.PENDIENTE).toList();
-        PaginaTabla<ItemConsumption> p = new PaginaTabla<>("PENDIENTES", pendientes, preferencias, bibliotecaParaVista());
-        p.agregarColumna("tipo", "TIPO", i -> Nombres.singular(i.getTipo()), true);
-        p.agregarColumna("genero", "GENERO", ItemConsumption::generosTexto, true);
+        PaginaTabla<ItemConsumption> p = fabricaTablas.paginaPendientes();
         conectarComunes(p);
         p.setAlAgregar(this::agregarPendiente);
         p.setAlEditar(this::editarPendiente);
@@ -271,15 +249,7 @@ public class VentanaPrincipal extends VBox {
     private <T extends ItemConsumption> void conectar(PaginaTabla<T> pagina, Supplier<FormularioItem<T>> formulario) {
         conectarComunes(pagina);
         pagina.setAlAgregar(() -> agregarCon(formulario.get()));
-        pagina.setAlEditar(seleccionado -> {
-            FormularioItem<T> editor = formulario.get();
-            abrir(editor, seleccionado).ifPresent(editado -> {
-                if (guardarFormulario(editor, seleccionado, editado)) {
-                    aviso.mostrar("REGISTRO ACTUALIZADO");
-                    acciones.destacar(editado, false);
-                }
-            });
-        });
+        pagina.setAlEditar(seleccionado -> editarCon(formulario.get(), seleccionado));
     }
 
     private void agregarPendiente() {
@@ -294,13 +264,7 @@ public class VentanaPrincipal extends VBox {
     }
 
     private void agregarDeTipo(String tipo) {
-        FormularioItem<? extends ItemConsumption> formulario = switch (tipo) {
-            case "JUEGO" -> new FormularioJuego();
-            case "LIBRO" -> new FormularioLibro();
-            case "SERIE" -> new FormularioSerie();
-            default -> new FormularioPelicula();
-        };
-        agregarCon(formulario);
+        agregarCon(operacionesFormulario.formularioPara(tipo));
     }
 
     private <T extends ItemConsumption> void agregarCon(FormularioItem<T> formulario) {
@@ -330,10 +294,7 @@ public class VentanaPrincipal extends VBox {
     }
 
     private FormularioItem<? extends ItemConsumption> formularioPara(ItemConsumption item) {
-        if (item instanceof Juego) return new FormularioJuego();
-        if (item instanceof Libro) return new FormularioLibro();
-        if (item instanceof Serie) return new FormularioSerie();
-        return new FormularioPelicula();
+        return operacionesFormulario.formularioPara(item);
     }
 
     @SuppressWarnings("unchecked")
@@ -377,16 +338,9 @@ public class VentanaPrincipal extends VBox {
         verDetalle(actual);
     }
     private void alternarFavoritosEnLote(List<? extends ItemConsumption> lote) {
-        if (lote.isEmpty()) return;
-        Map<ItemConsumption, Boolean> anteriores = new LinkedHashMap<>();
-        for (ItemConsumption item : lote) {
-            anteriores.putIfAbsent(item, item.isFavorito());
-            item.setFavorito(!item.isFavorito());
-        }
         try {
-            repositorio.guardar(items);
+            operacionesRegistros.alternarFavoritosEnLote(lote);
         } catch (RuntimeException ex) {
-            anteriores.forEach(ItemConsumption::setFavorito);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo guardar el lote de favoritos. Se restauraron los estados anteriores: "
                             + ex.getMessage());
@@ -394,12 +348,9 @@ public class VentanaPrincipal extends VBox {
     }
 
     private void alternarFavorito(ItemConsumption item) {
-        boolean anterior = item.isFavorito();
-        item.setFavorito(!anterior);
         try {
-            repositorio.guardar(items);
+            operacionesRegistros.alternarFavorito(item);
         } catch (RuntimeException ex) {
-            item.setFavorito(anterior);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo guardar el favorito. Se restauro su estado anterior: "
                             + ex.getMessage());
@@ -412,39 +363,8 @@ public class VentanaPrincipal extends VBox {
 
     private <T extends ItemConsumption> boolean guardarFormulario(
             FormularioItem<T> formulario, T anterior, T nuevo) {
-        int indice = anterior == null ? -1 : items.indexOf(anterior);
-        if (anterior != null && indice < 0) {
-            formulario.revertirPortadaNoGuardada();
-            avisar(Alert.AlertType.ERROR, "No se encontro el registro original.");
-            return false;
-        }
-
-        if (anterior == null) {
-            nuevo.setNumero(Numeracion.siguiente(items));
-            items.add(nuevo);
-        } else {
-            items.set(indice, nuevo);
-        }
-
-        try {
-            repositorio.guardar(items);
-        } catch (RuntimeException ex) {
-            if (anterior == null) {
-                items.remove(nuevo);
-            } else {
-                items.set(indice, anterior);
-            }
-
-            formulario.revertirPortadaNoGuardada();
-
-            avisar(Alert.AlertType.ERROR,
-                    "No se pudo guardar el registro. Se conservaron los datos anteriores: "
-                            + ex.getMessage());
-            return false;
-        }
-
-        formulario.confirmarPortadaGuardada();
-        formulario.confirmarBorradorGuardado();
+        if (!operacionesFormulario.guardar(formulario, anterior, nuevo,
+                texto -> avisar(Alert.AlertType.ERROR, texto))) return false;
         celebrarNivel = true;
         try {
             mostrar(pestanaActual);
@@ -457,11 +377,6 @@ public class VentanaPrincipal extends VBox {
         }
 
         return true;
-    }
-
-    private void guardarYRefrescar() {
-        repositorio.guardar(items);
-        mostrar(pestanaActual);
     }
 
     private boolean confirmarEliminar(List<ItemConsumption> lote) {
@@ -501,28 +416,8 @@ public class VentanaPrincipal extends VBox {
                 ReglasAcciones.textoEliminado(lote.size()),
                 () -> {
                     try {
-                        if (repositorio.usaGeneros()) {
-                            List<Papelera.RecuperacionLote> recuperaciones = new ArrayList<>();
-                            for (var entrada : papelera.listar()) {
-                                if (!nuevosIds.contains(entrada.id())) continue;
-                                var plan = repositorio.prepararRecuperacion(entrada.item());
-                                var autorizados = DialogoRecuperacionGeneros.elegir(
-                                        getScene().getWindow(), hojas(), entrada.item().getTitulo(), plan);
-                                if (autorizados.isEmpty()) return;
-                                recuperaciones.add(new Papelera.RecuperacionLote(entrada, plan, autorizados.get()));
-                            }
-                            if (recuperaciones.size() != nuevosIds.size())
-                                throw new IllegalStateException("El lote de papelera cambio.");
-                            papelera.recuperarLoteConGeneros(recuperaciones, items, repositorio);
-                        } else {
-                            DiarioRestauracion.ejecutar(() -> {
-                            List<ItemConsumption> nuevos = new ArrayList<>(items);
-                            nuevos.addAll(lote);
-                            repositorio.guardar(nuevos);
-                            papelera.retirar(nuevosIds);
-                        });
-                            items.addAll(lote);
-                        }
+                        if (!operacionesRegistros.deshacer(lote, nuevosIds,
+                                getScene().getWindow(), hojas())) return;
                     } catch (Exception ex) {
                         avisar(Alert.AlertType.ERROR,
                                 "No se completo DESHACER. Cierra THE MAW para evitar operaciones "
@@ -609,15 +504,10 @@ public class VentanaPrincipal extends VBox {
     }
 
     private boolean existeDuplicado(String tipo, String titulo, ItemConsumption propio) {
-        String buscado = titulo.trim();
-        return items.stream().anyMatch(i -> i != propio
-                && i.getTipo().equals(tipo)
-                && i.getTitulo().equalsIgnoreCase(buscado));
+        return operacionesFormulario.existeDuplicado(tipo, titulo, propio);
     }
 
     private <T extends ItemConsumption> Optional<T> abrir(FormularioItem<T> formulario, T existente) {
-        formulario.setComprobadorDuplicado(this::existeDuplicado);
-        if (repositorio.usaGeneros()) formulario.configurarGeneros(repositorio, items, () -> mostrar(pestanaActual));
-        return formulario.mostrar(existente, hojas());
+        return operacionesFormulario.abrir(formulario, existente, this::hojas, () -> mostrar(pestanaActual));
     }
 }

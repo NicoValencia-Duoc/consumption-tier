@@ -1,0 +1,91 @@
+package consumption.ui;
+
+import consumption.data.RepositorioJson;
+import consumption.model.ItemConsumption;
+import consumption.model.Juego;
+import consumption.model.Libro;
+import consumption.model.Numeracion;
+import consumption.model.Serie;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+final class OperacionesFormulario {
+    private final List<ItemConsumption> items;
+    private final RepositorioJson repositorio;
+
+    OperacionesFormulario(List<ItemConsumption> items, RepositorioJson repositorio) {
+        this.items = items;
+        this.repositorio = repositorio;
+    }
+
+    FormularioItem<? extends ItemConsumption> formularioPara(String tipo) {
+        return switch (tipo) {
+            case "JUEGO" -> new FormularioJuego();
+            case "LIBRO" -> new FormularioLibro();
+            case "SERIE" -> new FormularioSerie();
+            default -> new FormularioPelicula();
+        };
+    }
+
+    FormularioItem<? extends ItemConsumption> formularioPara(ItemConsumption item) {
+        if (item instanceof Juego) return new FormularioJuego();
+        if (item instanceof Libro) return new FormularioLibro();
+        if (item instanceof Serie) return new FormularioSerie();
+        return new FormularioPelicula();
+    }
+
+    boolean existeDuplicado(String tipo, String titulo, ItemConsumption propio) {
+        String buscado = titulo.trim();
+        return items.stream().anyMatch(i -> i != propio
+                && i.getTipo().equals(tipo)
+                && i.getTitulo().equalsIgnoreCase(buscado));
+    }
+
+    <T extends ItemConsumption> Optional<T> abrir(FormularioItem<T> formulario, T existente,
+                                                  Supplier<List<String>> hojas, Runnable refrescar) {
+        formulario.setComprobadorDuplicado(this::existeDuplicado);
+        if (repositorio.usaGeneros()) formulario.configurarGeneros(repositorio, items, refrescar);
+        return formulario.mostrar(existente, hojas.get());
+    }
+
+    <T extends ItemConsumption> boolean guardar(FormularioItem<T> formulario, T anterior, T nuevo,
+                                                Consumer<String> avisarError) {
+        int indice = anterior == null ? -1 : items.indexOf(anterior);
+        if (anterior != null && indice < 0) {
+            formulario.revertirPortadaNoGuardada();
+            avisarError.accept("No se encontro el registro original.");
+            return false;
+        }
+
+        if (anterior == null) {
+            nuevo.setNumero(Numeracion.siguiente(items));
+            items.add(nuevo);
+        } else {
+            items.set(indice, nuevo);
+        }
+
+        try {
+            repositorio.guardar(items);
+        } catch (RuntimeException ex) {
+            if (anterior == null) {
+                items.remove(nuevo);
+            } else {
+                items.set(indice, anterior);
+            }
+
+            formulario.revertirPortadaNoGuardada();
+
+            avisarError.accept(
+                    "No se pudo guardar el registro. Se conservaron los datos anteriores: "
+                            + ex.getMessage());
+            return false;
+        }
+
+        formulario.confirmarPortadaGuardada();
+        formulario.confirmarBorradorGuardado();
+        return true;
+    }
+}

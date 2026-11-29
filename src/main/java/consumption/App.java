@@ -1,25 +1,34 @@
 package consumption;
 
-import consumption.data.Preferencias;
 import consumption.data.DiarioRestauracion;
-import consumption.data.RespaldoAutomatico;
-import consumption.data.RepositorioJson;
+import consumption.data.Preferencias;
 import consumption.data.RecuperacionDatos;
+import consumption.data.RepositorioJson;
+import consumption.data.RespaldoAutomatico;
+import consumption.model.ItemConsumption;
+import consumption.ui.ArranqueTerminal;
+import consumption.ui.Efectos;
+import consumption.ui.GeometriaVentana;
+import consumption.ui.ReproductorMusica;
+import consumption.ui.Sonidos;
+import consumption.ui.Tema;
+import consumption.ui.Terminal;
+import consumption.ui.Tipografia;
+import consumption.ui.VentanaPrincipal;
+
+import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
-import java.nio.file.Path;
-import java.io.IOException;
-import java.util.Optional;
-import consumption.model.ItemConsumption;
-import consumption.ui.*;
-import javafx.application.Application;
-import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 public class App extends Application {
 

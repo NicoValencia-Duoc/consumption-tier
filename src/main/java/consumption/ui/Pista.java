@@ -1,5 +1,7 @@
 package consumption.ui;
 
+import java.util.Locale;
+
 public record Pista(String archivo, String titulo, String artista, String fuente) {
 
     static Pista desdeLinea(String linea) {
@@ -19,6 +21,6 @@ public record Pista(String archivo, String titulo, String artista, String fuente
     private static String nombreLegible(String archivo) {
         int punto = archivo.lastIndexOf('.');
         String sinExtension = (punto > 0) ? archivo.substring(0, punto) : archivo;
-        return sinExtension.replace('_', ' ').toUpperCase();
+        return sinExtension.replace('_', ' ').toUpperCase(Locale.ROOT);
     }
 }

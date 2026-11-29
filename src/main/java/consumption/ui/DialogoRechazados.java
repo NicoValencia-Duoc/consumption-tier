@@ -3,6 +3,7 @@ package consumption.ui;
 import consumption.data.RepositorioJson;
 import consumption.model.ItemConsumption;
 import consumption.model.Numeracion;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -20,6 +21,7 @@ import javafx.stage.Window;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 public final class DialogoRechazados {
     private DialogoRechazados() { }
@@ -40,7 +42,7 @@ public final class DialogoRechazados {
             protected void updateItem(RepositorioJson.Rechazado r, boolean vacio) {
                 super.updateItem(r, vacio);
                 setText(vacio || r == null ? null
-                        : r.getCategoria().toUpperCase() + " // " + r.getResumen());
+                        : r.getCategoria().toUpperCase(Locale.ROOT) + " // " + r.getResumen());
             }
         });
 

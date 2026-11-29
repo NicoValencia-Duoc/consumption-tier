@@ -2,6 +2,7 @@ package consumption.ui;
 
 import consumption.ui.FormularioItem;
 import consumption.ui.ReglasForm;
+
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
@@ -27,6 +28,8 @@ public class CampoFecha extends HBox {
 
     private final String nombre;
     private final TextField campo = new TextField();
+
+    TextField campoBorrador() { return campo; }
     private final Popup popup = new Popup();
     private final VBox panel = new VBox(8);
     private final ObjectProperty<LocalDate> valor = new SimpleObjectProperty<>();

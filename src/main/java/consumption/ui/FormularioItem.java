@@ -1,39 +1,39 @@
 package consumption.ui;
 
-import consumption.data.GestorImagenes;
+import consumption.data.BorradorFormulario;
 import consumption.model.Estado;
 import consumption.model.Formato;
 import consumption.model.ItemConsumption;
 import consumption.model.Tier;
-import consumption.data.BorradorFormulario;
-import consumption.data.Rutas;
 
-import javafx.scene.Parent;
-import java.util.HashMap;
 import javafx.application.Platform;
-import javafx.animation.PauseTransition;
-import javafx.util.Duration;
 import javafx.event.ActionEvent;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.WindowEvent;
-import javafx.geometry.Rectangle2D;
-import javafx.scene.image.WritableImage;
-import javafx.scene.input.MouseEvent;
-import javafx.embed.swing.SwingFXUtils;
-import java.io.File;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -41,17 +41,8 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.Dragboard;
-import javafx.scene.input.TransferMode;
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 public abstract class FormularioItem<T extends ItemConsumption> {
 
@@ -86,6 +77,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
     private final ScrollPane scroll = new ScrollPane(cuerpo);
     private final Label mensaje = new Label();
     private final List<Fila> filas = new ArrayList<>();
+    private final Map<Node, List<CamposBorrador.Campo>> clavesBorrador = new LinkedHashMap<>();
     private VBox seccionActual;
     private VBox seccionProgreso;
     private VBox seccionCriterios;
@@ -97,7 +89,6 @@ public abstract class FormularioItem<T extends ItemConsumption> {
     private Runnable refrescarGeneros = () -> {};
     private CampoGeneros campoGeneros;
     private TextField generoLegado;
-    private boolean preservarBorrador;
 
     void configurarGeneros(consumption.data.RepositorioJson repositorio, List<ItemConsumption> items, Runnable refrescar) {
         if (!repositorio.usaGeneros()) throw new IllegalArgumentException("Modo de generos inactivo.");
@@ -111,19 +102,19 @@ public abstract class FormularioItem<T extends ItemConsumption> {
     }
 
     protected void agregarCampoGenero(TextField legado) {
-        if (repositorioGeneros == null) { agregarFila("GENERO", legado); return; }
+        if (repositorioGeneros == null) { agregarFilaBorrador("GENERO", legado, "GENERO#T0"); return; }
         generoLegado = legado;
-        var ambito = switch (nombreTipo()) {
-            case "JUEGO" -> consumption.model.AmbitoGenero.JUEGOS;
-            case "LIBRO" -> consumption.model.AmbitoGenero.LIBROS;
-            case "PELICULA", "SERIE" -> consumption.model.AmbitoGenero.AUDIOVISUAL;
-            default -> throw new IllegalArgumentException("Tipo sin biblioteca.");
-        };
+        consumption.model.AmbitoGenero ambito;
+        try {
+            ambito = consumption.model.AmbitoGenero.deTipo(nombreTipo().concat("S"));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Tipo sin biblioteca.");
+        }
         campoGeneros = new CampoGeneros(repositorioGeneros, itemsGeneros, ambito,
                 original == null ? List.of() : original.getGeneros(),
                 () -> { modificado = true; guardarBorradorActual(); }, refrescarGeneros);
         HBox.setHgrow(campoGeneros, Priority.ALWAYS);
-        agregarFila("GENERO", campoGeneros);
+        agregarFilaVisual("GENERO", campoGeneros);
     }
 
     private void persistirBorrador() {
@@ -148,20 +139,15 @@ public abstract class FormularioItem<T extends ItemConsumption> {
 
     private boolean modificado;
     private boolean descarteConfirmado;
-    private boolean restaurandoBorrador;
-    private boolean capturarBorrador;
-    private final PauseTransition demoraBorrador = new PauseTransition(Duration.millis(400));
+    private final GestorBorrador borrador = new GestorBorrador(
+            this::nombreTipo, () -> original == null, this::persistirBorrador, mensaje::setText);
     private ComprobadorDuplicado comprobador;
     private Dialog<ButtonType> dialogo;
     private List<String> hojas;
 
-    private File archivoNuevo;
-    private Path imagenTemporalPortapapeles;
-    private boolean quitarImagen;
-    private String portadaNuevaPendiente;
-    private final Label nombreImagen = new Label("SIN IMAGEN");
-    private final ImageView vistaPrevia = new ImageView();
-    private HBox filaPortada;
+    private final PortadaFormulario portada = new PortadaFormulario(
+            () -> modificado = true, this::mostrarError,
+            () -> cuerpo.getScene().getWindow(), this::nombreTipo);
 
     protected abstract String nombreTipo();
     protected abstract List<String> nombresCriterios();
@@ -186,18 +172,37 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         this.original = existente;
         this.hojas = hojas;
 
+        prepararCampos(existente);
+        ButtonType guardar = prepararDialogo(existente);
+        Optional<ButtonType> respuesta;
+        try {
+            respuesta = dialogo.showAndWait();
+        } finally {
+            borrador.cerrar(descarteConfirmado, modificado);
+            portada.limpiarTemporalPortada();
+            if (resultado == null) revertirPortadaNoGuardada();
+        }
+        return respuesta.filter(b -> b == guardar).map(b -> resultado);
+    }
+
+    private void prepararCampos(T existente) {
         nuevaSeccion("IDENTIDAD");
-        agregarFila("TITULO", titulo);
-        agregarFila("ESTADO", crearChipsEstado());
+        agregarFilaBorrador("TITULO", titulo, "TITULO#T0");
+        agregarFilaVisual("ESTADO", crearChipsEstado());
 
         seccionProgreso = nuevaSeccion("PROGRESO");
         Set<Estado> conAvanceManual = avanceAutomaticoAlTerminar()
                 ? EnumSet.of(Estado.EN_PROGRESO, Estado.ABANDONADO) : CON_AVANCE;
-        agregarFilaCondicional("AVANCE (%)", crearAvance(), conAvanceManual);
-        agregarFilaCondicional("INICIO", conSinRegistro(inicio, sinInicio), CON_AVANCE);
-        agregarFilaCondicional("TERMINO", conSinRegistro(termino, sinTermino), CON_TERMINO);
+        registrarFilaBorrador("AVANCE (%)", crearAvance(), conAvanceManual, List.of());
+        registrarFilaBorrador("INICIO", conSinRegistro(inicio, sinInicio), CON_AVANCE,
+                List.of(new CamposBorrador.Campo("INICIO#T0", inicio.campoBorrador()),
+                        new CamposBorrador.Campo("INICIO#C0", sinInicio)));
+        registrarFilaBorrador("TERMINO", conSinRegistro(termino, sinTermino), CON_TERMINO,
+                List.of(new CamposBorrador.Campo("TERMINO#T0", termino.campoBorrador()),
+                        new CamposBorrador.Campo("TERMINO#C0", sinTermino)));
         repeticiones.setPrefColumnCount(5);
-        agregarFilaCondicional("VECES CONSUMIDO", repeticiones, CON_AVANCE);
+        registrarFilaBorrador("VECES CONSUMIDO", repeticiones, CON_AVANCE,
+                List.of(new CamposBorrador.Campo("VECES CONSUMIDO#T0", repeticiones)));
         termino.setMinimo(() -> inicio.valorProperty().get());
         inicio.valorProperty().addListener((obs, antes, ahora) -> { modificado = true; revisarFechas(); });
         termino.valorProperty().addListener((obs, antes, ahora) -> { modificado = true; revisarFechas(); });
@@ -206,8 +211,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         agregarCamposPropios();
 
         nuevaSeccion("PORTADA");
-        filaPortada = crearPortada();
-        agregarFila("IMAGEN", filaPortada);
+        agregarFilaVisual("IMAGEN", portada.crear(original, hojas));
 
         seccionCriterios = nuevaSeccion("CRITERIOS · 0 A 10 · N/A SI NO APLICA");
         for (String criterio : nombresCriterios()) {
@@ -217,21 +221,21 @@ public abstract class FormularioItem<T extends ItemConsumption> {
                 actualizarNota();
             });
             criterios.put(criterio, fila);
-            agregarFila(criterio, fila);
+            agregarFilaVisual(criterio, fila);
         }
-        agregarFila("NOTA FINAL", notaViva);
+        agregarFilaVisual("NOTA FINAL", notaViva);
         nuevaSeccion("COMENTARIO");
         conQuien.setPromptText("Opcional · por ejemplo, Mati");
         conQuien.setTextFormatter(new TextFormatter<String>(cambio ->
                 cambio.getControlNewText().length() <= ItemConsumption.MAX_CON_QUIEN ? cambio : null));
-        agregarFila("CON QUIEN", conQuien);
+        agregarFilaBorrador("CON QUIEN", conQuien, "CON QUIEN#T0");
         comentario.setWrapText(true);
         comentario.setPrefRowCount(4);
         comentario.setPromptText("Opcional · hasta " + ItemConsumption.MAX_COMENTARIO + " caracteres");
         comentario.setTextFormatter(new TextFormatter<String>(cambio ->
                 cambio.getControlNewText().length() <= ItemConsumption.MAX_COMENTARIO ? cambio : null));
         HBox.setHgrow(comentario, Priority.ALWAYS);
-        agregarFila("COMENTARIO", comentario);
+        agregarFilaBorrador("COMENTARIO", comentario, "COMENTARIO#T0");
 
         Label contadorComentario = new Label();
         contadorComentario.getStyleClass().add("subtitulo");
@@ -245,7 +249,9 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         aplicarVisibilidad();
         actualizarNota();
         modificado = false;
+    }
 
+    private ButtonType prepararDialogo(T existente) {
         cuerpo.setPadding(new Insets(14));
         cuerpo.getStyleClass().add("cuerpo-form");
         scroll.setFitToWidth(true);
@@ -318,6 +324,25 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         atajoGuardar.prefWidthProperty().bind(botonGuardar.widthProperty());
         atajoCancelar.prefWidthProperty().bind(botonCancelar.widthProperty());
 
+        configurarAcciones(existente, botonGuardar, botonCancelar);
+
+        Platform.runLater(titulo::requestFocus);
+        if (irACriterios) Platform.runLater(() -> Platform.runLater(this::desplazarACriterios));
+
+        dialogo.setOnShown(ev -> {
+            dialogo.getDialogPane().getScene().getWindow()
+                    .addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, cierre -> {
+                        if (!puedeDescartar()) cierre.consume();
+                    });
+            instalarBorrador();
+        });
+
+        Terminal.fondoTematico(dialogo);
+        Terminal.prepararCentrado(dialogo);
+        return guardar;
+    }
+
+    private void configurarAcciones(T existente, Button botonGuardar, Button botonCancelar) {
         botonGuardar.addEventFilter(ActionEvent.ACTION, ev -> {
             limpiarErrores();
             try {
@@ -339,67 +364,25 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         botonCancelar.addEventFilter(ActionEvent.ACTION, ev -> {
             if (!puedeDescartar()) ev.consume();
         });
-
-        Platform.runLater(titulo::requestFocus);
-        if (irACriterios) Platform.runLater(() -> Platform.runLater(this::desplazarACriterios));
-
-        dialogo.setOnShown(ev -> {
-            dialogo.getDialogPane().getScene().getWindow()
-                    .addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, cierre -> {
-                        if (!puedeDescartar()) cierre.consume();
-                    });
-            instalarBorrador();
-        });
-
-        Terminal.prepararCentrado(dialogo);
-        Optional<ButtonType> respuesta;
-        try {
-            respuesta = dialogo.showAndWait();
-        } finally {
-            demoraBorrador.stop();
-            if (!descarteConfirmado && capturarBorrador
-                    && modificado && original == null) {
-                try { persistirBorrador(); }
-                catch (RuntimeException ex) {
-                    mensaje.setText("!! BORRADOR NO GUARDADO: " + ex.getMessage());
-                    System.err.println("Borrador pendiente: " + ex.getMessage());
-                }
-            }
-            limpiarTemporalPortada();
-            if (resultado == null) revertirPortadaNoGuardada();
-        }
-        return respuesta.filter(b -> b == guardar).map(b -> resultado);
     }
 
     public void confirmarPortadaGuardada() {
-        portadaNuevaPendiente = null;
+        portada.confirmarPortadaGuardada();
     }
 
     public void confirmarBorradorGuardado() {
-        demoraBorrador.stop();
-        capturarBorrador = false;
-        if (original == null && !preservarBorrador) {
-            try {
-                BorradorFormulario.borrar(nombreTipo());
-            } catch (RuntimeException ex) {
-                System.err.println("No se pudo borrar el borrador ya guardado: "
-                        + ex.getMessage());
-            }
-        }
+        borrador.confirmarGuardado();
     }
 
     public void revertirPortadaNoGuardada() {
-        if (portadaNuevaPendiente != null) {
-            GestorImagenes.eliminar(portadaNuevaPendiente);
-            portadaNuevaPendiente = null;
-        }
+        portada.revertirPortadaNoGuardada();
     }
 
     private void instalarBorrador() {
         if (original != null) return;
 
         for (Fila fila : filas) {
-            vigilarNodo(fila.campo());
+            CamposBorrador.vigilarNodo(fila.campo(), this::guardarBorradorActual);
         }
         inicio.valorProperty().addListener((o, a, b) -> guardarBorradorActual());
         termino.valorProperty().addListener((o, a, b) -> guardarBorradorActual());
@@ -410,164 +393,76 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         criterios.values().forEach(f ->
                 f.valorProperty().addListener((o, a, b) -> guardarBorradorActual()));
 
-        try {
-            Optional<BorradorFormulario.Datos> previo = BorradorFormulario.leer(nombreTipo());
-            if (previo.isPresent()) {
-                if (campoGeneros == null && previo.get().generos != null) {
-                    preservarBorrador = true;
-                    throw new IllegalStateException("BORRADOR DE GENEROS: requiere el modo nuevo.");
-                }
-                boolean recuperar = preguntar(
-                        "Hay un borrador de " + nombreTipo()
+        borrador.instalar(campoGeneros != null,
+                () -> preguntar("Hay un borrador de " + nombreTipo()
                                 + " sin guardar. ¿Quieres recuperar lo escrito?",
-                        "RECUPERAR", "EMPEZAR DE CERO");
-                if (recuperar) {
-                    restaurandoBorrador = true;
-                    try {
-                        var borrador = previo.get();
-                        if (campoGeneros != null) {
-                            var plan = BorradorFormulario.prepararGeneros(borrador, repositorioGeneros.bibliotecaGeneros(),
-                                    borrador.campos.getOrDefault("GENERO#T0", ""));
-                            var elegidos = DialogoRecuperacionGeneros.elegir(dialogo.getDialogPane().getScene().getWindow(),
-                                    hojas, nombreTipo(), plan);
-                            if (elegidos.isEmpty()) { preservarBorrador = true; return; } // conserva borrador original
-                            campoGeneros.cargar(repositorioGeneros.recuperarGenerosBorrador(plan, elegidos.get(), itemsGeneros));
-                            try { refrescarGeneros.run(); } catch (RuntimeException ex) { System.err.println("Generos recuperados; refresco pendiente: " + ex.getMessage()); }
-                        }
-                        aplicarBorrador(borrador.campos);
-                    } finally {
-                        restaurandoBorrador = false;
-                    }
-                    modificado = true;
-                } else {
-                    BorradorFormulario.borrar(nombreTipo());
-                }
-            }
-            capturarBorrador = true;
-        } catch (RuntimeException ex) {
-            Alert alerta = new Alert(Alert.AlertType.WARNING,
-                    "No se pudo recuperar el borrador: " + ex.getMessage()
-                            + "\nEl archivo se conserva para revisarlo; en esta sesion este formulario "
-                            + "no guardara borradores para no pisarlo.",
-                    ButtonType.OK);
-            alerta.setHeaderText(null);
-            alerta.getDialogPane().getStylesheets().setAll(hojas);
-            alerta.showAndWait();
-        }
+                        "RECUPERAR", "EMPEZAR DE CERO"),
+                this::recuperarBorrador, () -> modificado = true, this::avisarBorradorInvalido);
     }
 
-    private void vigilarNodo(Node nodo) {
-        if (nodo instanceof TextInputControl entrada) {
-            entrada.textProperty().addListener((o, a, b) -> guardarBorradorActual());
-        } else if (nodo instanceof CheckBox casilla) {
-            casilla.selectedProperty().addListener((o, a, b) -> guardarBorradorActual());
-        }
-        if (nodo instanceof Parent padre) {
-            for (Node hijo : padre.getChildrenUnmodifiable()) {
-                vigilarNodo(hijo);
+    private boolean recuperarBorrador(BorradorFormulario.Datos datos) {
+        if (campoGeneros != null) {
+            var plan = BorradorFormulario.prepararGeneros(datos, repositorioGeneros.bibliotecaGeneros(),
+                    datos.campos.getOrDefault("GENERO#T0", ""));
+            var elegidos = DialogoRecuperacionGeneros.elegir(dialogo.getDialogPane().getScene().getWindow(),
+                    hojas, nombreTipo(), plan);
+            if (elegidos.isEmpty()) return false;
+            campoGeneros.cargar(repositorioGeneros.recuperarGenerosBorrador(plan, elegidos.get(), itemsGeneros));
+            try {
+                refrescarGeneros.run();
+            } catch (RuntimeException ex) {
+                System.err.println("Generos recuperados; refresco pendiente: " + ex.getMessage());
             }
         }
+        aplicarBorrador(datos.campos);
+        return true;
+    }
+
+    private void avisarBorradorInvalido(RuntimeException ex) {
+        Alert alerta = new Alert(Alert.AlertType.WARNING,
+                "No se pudo recuperar el borrador: " + ex.getMessage()
+                        + "\nEl archivo se conserva para revisarlo; en esta sesion este formulario "
+                        + "no guardara borradores para no pisarlo.",
+                ButtonType.OK);
+        alerta.setHeaderText(null);
+        alerta.initOwner(dialogo.getDialogPane().getScene().getWindow());
+        DialogPane panel = alerta.getDialogPane();
+        panel.getStylesheets().setAll(hojas);
+        panel.setPrefWidth(540);
+        Label contenido = new Label(alerta.getContentText());
+        contenido.getStyleClass().add("content");
+        contenido.setWrapText(true);
+        contenido.setPrefWidth(490);
+        contenido.setMinHeight(Region.USE_PREF_SIZE);
+        panel.setContent(contenido);
+        Terminal.fondoTematico(alerta);
+        Terminal.prepararCentrado(alerta);
+        alerta.showAndWait();
     }
 
     private void guardarBorradorActual() {
-        if (!capturarBorrador || restaurandoBorrador || original != null) return;
-        demoraBorrador.stop();
-        demoraBorrador.setOnFinished(ev -> {
-            if (!capturarBorrador || restaurandoBorrador || original != null) return;
-            try {
-                persistirBorrador();
-            } catch (RuntimeException ex) {
-                mensaje.setText("!! BORRADOR NO GUARDADO: " + ex.getMessage());
-            }
-        });
-        demoraBorrador.playFromStart();
+        borrador.programar();
+    }
+
+    private List<CamposBorrador.Campo> camposBorrador() {
+        List<CamposBorrador.Campo> campos = new ArrayList<>();
+        for (Fila fila : filas) {
+            if (fila.campo() == campoGeneros) continue;
+            List<CamposBorrador.Campo> explicitos = clavesBorrador.get(fila.campo());
+            campos.addAll(explicitos == null
+                    ? CamposBorrador.historicos(fila.etiqueta(), fila.campo()) : explicitos);
+        }
+        return campos;
     }
 
     private Map<String, String> capturarCampos() {
-        Map<String, String> datos = new LinkedHashMap<>();
-        for (Fila fila : filas) {
-            if (fila.campo() == campoGeneros) continue;
-            List<TextInputControl> entradas = new ArrayList<>();
-            List<CheckBox> casillas = new ArrayList<>();
-            buscarControles(fila.campo(), entradas, casillas);
-            for (int i = 0; i < entradas.size(); i++) {
-                datos.put(fila.etiqueta() + "#T" + i, entradas.get(i).getText());
-            }
-            for (int i = 0; i < casillas.size(); i++) {
-                datos.put(fila.etiqueta() + "#C" + i,
-                        Boolean.toString(casillas.get(i).isSelected()));
-            }
-        }
-        datos.put("@ESTADO", estadoActual().name());
-        datos.put("@AVANCE", Double.toString(avance.getValor()));
-        for (Map.Entry<String, FilaCriterio> e : criterios.entrySet()) {
-            Double valor = e.getValue().getValor();
-            datos.put("@CRITERIO:" + e.getKey(),
-                    valor == null ? "N/A" : Double.toString(valor));
-        }
-        return datos;
-    }
-
-    private void buscarControles(Node nodo, List<TextInputControl> textos,
-                                 List<CheckBox> casillas) {
-        if (nodo instanceof TextInputControl texto) textos.add(texto);
-        if (nodo instanceof CheckBox casilla) casillas.add(casilla);
-        if (nodo instanceof Parent padre) {
-            for (Node hijo : padre.getChildrenUnmodifiable()) {
-                buscarControles(hijo, textos, casillas);
-            }
-        }
+        return CamposBorrador.capturar(camposBorrador(), estadoActual(), avance, criterios);
     }
 
     private void aplicarBorrador(Map<String, String> datos) {
-        String estado = datos.get("@ESTADO");
-        if (estado != null) {
-            try {
-                chips.get(Estado.valueOf(estado)).setSelected(true);
-            } catch (IllegalArgumentException ignorado) {
-            }
-        }
-
-        for (Fila fila : filas) {
-            if (fila.campo() == campoGeneros) continue;
-            List<TextInputControl> entradas = new ArrayList<>();
-            List<CheckBox> casillas = new ArrayList<>();
-            buscarControles(fila.campo(), entradas, casillas);
-            for (int i = 0; i < entradas.size(); i++) {
-                String valor = datos.get(fila.etiqueta() + "#T" + i);
-                if (valor != null) entradas.get(i).setText(valor);
-            }
-            for (int i = 0; i < casillas.size(); i++) {
-                String valor = datos.get(fila.etiqueta() + "#C" + i);
-                if (valor != null) casillas.get(i).setSelected(Boolean.parseBoolean(valor));
-            }
-        }
-
-        String porcentaje = datos.get("@AVANCE");
-        if (porcentaje != null) {
-            try {
-                avance.setValor(Double.parseDouble(porcentaje));
-            } catch (NumberFormatException ignorado) {
-            }
-        }
-
-        for (Map.Entry<String, FilaCriterio> e : criterios.entrySet()) {
-            String valor = datos.get("@CRITERIO:" + e.getKey());
-            if (valor == null) continue;
-            try {
-                e.getValue().setValor("N/A".equals(valor)
-                        ? null : Double.parseDouble(valor));
-            } catch (NumberFormatException ignorado) {
-            }
-        }
+        CamposBorrador.aplicar(datos, camposBorrador(), chips, avance, criterios);
         aplicarVisibilidad();
         actualizarNota();
-    }
-
-    private void borrarBorradorSiNuevo() {
-        if (original == null && !preservarBorrador) {
-            BorradorFormulario.borrar(nombreTipo());
-        }
     }
 
     private VBox nuevaSeccion(String nombre) {
@@ -593,8 +488,18 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         registrarFila(etiqueta, campo, null);
     }
 
-    private void agregarFilaCondicional(String etiqueta, Node campo, Set<Estado> visibleEn) {
+    final void agregarFilaBorrador(String etiqueta, TextInputControl campo, String clave) {
+        registrarFilaBorrador(etiqueta, campo, null, List.of(new CamposBorrador.Campo(clave, campo)));
+    }
+
+    private void agregarFilaVisual(String etiqueta, Node campo) {
+        registrarFilaBorrador(etiqueta, campo, null, List.of());
+    }
+
+    private void registrarFilaBorrador(String etiqueta, Node campo, Set<Estado> visibleEn,
+                                       List<CamposBorrador.Campo> claves) {
         registrarFila(etiqueta, campo, visibleEn);
+        clavesBorrador.put(campo, claves);
     }
 
 
@@ -693,313 +598,6 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         return caja;
     }
 
-    private void limpiarTemporalPortada() {
-        if (imagenTemporalPortapapeles == null) return;
-        try {
-            Files.deleteIfExists(imagenTemporalPortapapeles);
-        } catch (IOException ex) {
-            System.err.println("No se pudo eliminar portada temporal: " + ex.getMessage());
-        }
-        imagenTemporalPortapapeles = null;
-    }
-
-    private void pegarImagenDelPortapapeles(Image imagen) {
-        if (imagen == null || imagen.isError()
-                || imagen.getWidth() <= 0 || imagen.getHeight() <= 0) {
-            throw new IllegalArgumentException("La imagen copiada no es valida.");
-        }
-        if (imagen.getWidth() > 6000 || imagen.getHeight() > 6000) {
-            throw new IllegalArgumentException("La imagen supera 6000 pixeles por lado.");
-        }
-
-        Path temporal = null;
-        try {
-            BufferedImage buffered = SwingFXUtils.fromFXImage(imagen, null);
-            if (buffered == null) {
-                throw new IllegalArgumentException("No se pudo convertir la imagen copiada.");
-            }
-            temporal = Files.createTempFile("the-maw-portada-", ".png");
-            if (!ImageIO.write(buffered, "png", temporal.toFile())) {
-                throw new IOException("No se pudo codificar el PNG.");
-            }
-
-            GestorImagenes.validar(temporal.toFile());
-            Path anterior = imagenTemporalPortapapeles;
-            imagenTemporalPortapapeles = temporal;
-            archivoNuevo = temporal.toFile();
-            quitarImagen = false;
-            nombreImagen.setText("IMAGEN PEGADA");
-            refrescarVistaPrevia();
-            modificado = true;
-
-            if (anterior != null && !anterior.equals(temporal)) {
-                try {
-                    Files.deleteIfExists(anterior);
-                } catch (IOException ex) {
-                    System.err.println("No se pudo eliminar temporal anterior: " + ex.getMessage());
-                }
-            }
-        } catch (IOException | IllegalArgumentException ex) {
-            if (temporal != null && !temporal.equals(imagenTemporalPortapapeles)) {
-                try {
-                    Files.deleteIfExists(temporal);
-                } catch (IOException ignorado) {}
-            }
-            throw new IllegalArgumentException("No se pudo pegar la imagen: " + ex.getMessage(), ex);
-        }
-    }
-
-    private void usarArchivoPortada(File archivo) {
-        GestorImagenes.validar(archivo);
-
-        Image imagen = new Image(archivo.toURI().toString(), false);
-        if (imagen.isError() || imagen.getWidth() <= 0 || imagen.getHeight() <= 0) {
-            throw new IllegalArgumentException("El archivo no es una imagen valida.");
-        }
-
-        limpiarTemporalPortada();
-        archivoNuevo = archivo;
-        quitarImagen = false;
-        nombreImagen.setText(archivo.getName());
-        refrescarVistaPrevia();
-        modificado = true;
-    }
-
-    private void abrirEditorEncuadre() {
-        File archivo;
-        if (archivoNuevo != null) {
-            archivo = archivoNuevo;
-        } else if (!quitarImagen && original != null
-                && original.getRutaImagen() != null) {
-            archivo = Rutas.IMAGENES.resolve(original.getRutaImagen()).toFile();
-        } else {
-            mostrarError(filaPortada, "Primero elige o pega una portada.");
-            return;
-        }
-
-        if (!archivo.isFile()) {
-            mostrarError(filaPortada, "No se encontro el archivo de portada.");
-            return;
-        }
-        if (archivo.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".gif")) {
-            mostrarError(filaPortada, "El encuadre de GIF animados no esta disponible.");
-            return;
-        }
-
-        Image fuente = new Image(archivo.toURI().toString(), false);
-        if (fuente.isError() || fuente.getPixelReader() == null
-                || fuente.getWidth() <= 0 || fuente.getHeight() <= 0) {
-            mostrarError(filaPortada, "No se pudo abrir la portada para encuadrarla.");
-            return;
-        }
-
-        final double proporcion = 104.0 / 134.0;
-        final double anchoFuente = fuente.getWidth();
-        final double altoFuente = fuente.getHeight();
-        final double anchoBase = Math.min(anchoFuente, altoFuente * proporcion);
-        final double altoBase = anchoBase / proporcion;
-
-        ImageView vista = new ImageView(fuente);
-        vista.setFitWidth(260);
-        vista.setFitHeight(335);
-        vista.setPreserveRatio(false);
-
-        Slider zoom = new Slider(1, 3, 1);
-        zoom.setShowTickLabels(true);
-        zoom.setShowTickMarks(true);
-        zoom.setMajorTickUnit(1);
-        zoom.setBlockIncrement(0.1);
-        zoom.setPrefWidth(260);
-
-        final double[] posicion = {0.5, 0.5};
-        final double[] ultimoRaton = {0, 0};
-        final Runnable actualizar = () -> {
-            double anchoRecorte = anchoBase / zoom.getValue();
-            double altoRecorte = altoBase / zoom.getValue();
-            double x = (anchoFuente - anchoRecorte) * posicion[0];
-            double y = (altoFuente - altoRecorte) * posicion[1];
-            vista.setViewport(new Rectangle2D(x, y, anchoRecorte, altoRecorte));
-        };
-        zoom.valueProperty().addListener((obs, antes, ahora) -> actualizar.run());
-        vista.setOnMousePressed(e -> {
-            ultimoRaton[0] = e.getX();
-            ultimoRaton[1] = e.getY();
-        });
-        vista.setOnMouseDragged(e -> {
-            double anchoRecorte = anchoBase / zoom.getValue();
-            double altoRecorte = altoBase / zoom.getValue();
-            double recorridoX = anchoFuente - anchoRecorte;
-            double recorridoY = altoFuente - altoRecorte;
-            if (recorridoX > 0) {
-                posicion[0] = Math.max(0, Math.min(1,
-                        posicion[0] - (e.getX() - ultimoRaton[0])
-                                * anchoRecorte / 260.0 / recorridoX));
-            }
-            if (recorridoY > 0) {
-                posicion[1] = Math.max(0, Math.min(1,
-                        posicion[1] - (e.getY() - ultimoRaton[1])
-                                * altoRecorte / 335.0 / recorridoY));
-            }
-            ultimoRaton[0] = e.getX();
-            ultimoRaton[1] = e.getY();
-            actualizar.run();
-        });
-        vista.setOnScroll(e -> {
-            zoom.setValue(Math.max(zoom.getMin(),
-                    Math.min(zoom.getMax(), zoom.getValue() + Math.signum(e.getDeltaY()) * 0.1)));
-            e.consume();
-        });
-        actualizar.run();
-
-        Button restablecer = Terminal.corchetes(new Button("RESTABLECER"));
-        restablecer.getStyleClass().add("a2-button");
-        restablecer.getStyleClass().add("pestana");
-        restablecer.setOnAction(e -> {
-            posicion[0] = 0.5;
-            posicion[1] = 0.5;
-            zoom.setValue(1);
-            actualizar.run();
-        });
-
-        VBox contenido = new VBox(12, vista, new Label("ZOOM"), zoom, restablecer);
-        contenido.setAlignment(Pos.CENTER);
-        contenido.setPadding(new Insets(12));
-
-        ButtonType aplicar = new ButtonType("APLICAR", ButtonBar.ButtonData.OK_DONE);
-        ButtonType cancelar = new ButtonType("CANCELAR", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Dialog<ButtonType> editor = new Dialog<>();
-        editor.setTitle("ENCUADRAR PORTADA");
-        editor.setHeaderText("ARRASTRA LA IMAGEN O AJUSTA EL ZOOM");
-        editor.getDialogPane().getStylesheets().setAll(hojas);
-        editor.getDialogPane().setContent(contenido);
-        editor.getDialogPane().getButtonTypes().addAll(aplicar, cancelar);
-        Terminal.dialogo(editor, "ENCUADRAR PORTADA", "boton-accion", "APLICAR");
-
-        if (editor.showAndWait().filter(b -> b == aplicar).isEmpty()) return;
-
-        Rectangle2D recorte = vista.getViewport();
-        int x = (int) Math.floor(recorte.getMinX());
-        int y = (int) Math.floor(recorte.getMinY());
-        int ancho = Math.max(1, Math.min((int) fuente.getWidth() - x,
-                (int) Math.floor(recorte.getWidth())));
-        int alto = Math.max(1, Math.min((int) fuente.getHeight() - y,
-                (int) Math.floor(recorte.getHeight())));
-        try {
-            WritableImage resultadoEncuadre = new WritableImage(
-                    fuente.getPixelReader(), x, y, ancho, alto);
-            pegarImagenDelPortapapeles(resultadoEncuadre);
-            nombreImagen.setText("PORTADA ENCUADRADA");
-        } catch (RuntimeException ex) {
-            mostrarError(filaPortada, "No se pudo aplicar el encuadre: " + ex.getMessage());
-        }
-    }
-
-    private HBox crearPortada() {
-        StackPane marco = new StackPane(vistaPrevia);
-        marco.getStyleClass().add("vista-previa");
-        marco.setMinSize(112, 142);
-        marco.setPrefSize(112, 142);
-        marco.setMaxSize(112, 142);
-        vistaPrevia.setFitWidth(104);
-        vistaPrevia.setFitHeight(134);
-        vistaPrevia.setPreserveRatio(true);
-
-        Button elegir = Terminal.corchetes(new Button("ELEGIR..."));
-        elegir.getStyleClass().add("a2-button");
-        elegir.getStyleClass().add("pestana");
-        Button pegar = Terminal.corchetes(new Button("PEGAR"));
-        pegar.getStyleClass().add("a2-button");
-        pegar.getStyleClass().add("pestana");
-        pegar.setOnAction(e -> {
-            Clipboard portapapeles = Clipboard.getSystemClipboard();
-            try {
-                if (portapapeles.hasImage()) {
-                    pegarImagenDelPortapapeles(portapapeles.getImage());
-                } else if (portapapeles.hasFiles()
-                        && portapapeles.getFiles().size() == 1) {
-                    usarArchivoPortada(portapapeles.getFiles().get(0));
-                } else {
-                    throw new IllegalArgumentException(
-                            "Copia una imagen o un unico archivo de imagen.");
-                }
-            } catch (IllegalArgumentException ex) {
-                mostrarError(filaPortada, ex.getMessage());
-            }
-        });
-        Button encuadrar = Terminal.corchetes(new Button("ENCUADRAR"));
-        encuadrar.getStyleClass().add("a2-button");
-        encuadrar.getStyleClass().add("pestana");
-        encuadrar.setOnAction(e -> abrirEditorEncuadre());
-        Button quitar = Terminal.corchetes(new Button("QUITAR"));
-        quitar.getStyleClass().add("a2-button");
-        quitar.getStyleClass().addAll("pestana", "boton-peligro");
-        nombreImagen.getStyleClass().add("subtitulo");
-        if (original != null && original.getRutaImagen() != null) nombreImagen.setText("IMAGEN ACTUAL");
-
-        elegir.setOnAction(e -> {
-            FileChooser selector = new FileChooser();
-            selector.setTitle("Elige una imagen");
-            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-                    "Imagenes", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
-            File archivo = selector.showOpenDialog(cuerpo.getScene().getWindow());
-            if (archivo == null) return;
-            try {
-                usarArchivoPortada(archivo);
-            } catch (IllegalArgumentException ex) {
-                mostrarError(filaPortada, ex.getMessage());
-            }
-        });
-        quitar.setOnAction(e -> {
-            limpiarTemporalPortada();
-            archivoNuevo = null;
-            quitarImagen = true;
-            nombreImagen.setText("SIN IMAGEN");
-            refrescarVistaPrevia();
-            modificado = true;
-        });
-
-        marco.setOnDragOver(evento -> {
-            Dragboard arrastre = evento.getDragboard();
-            if (evento.getGestureSource() != marco
-                    && arrastre.hasFiles()
-                    && arrastre.getFiles().size() == 1) {
-                evento.acceptTransferModes(TransferMode.COPY);
-            }
-            evento.consume();
-        });
-
-        marco.setOnDragDropped(evento -> {
-            Dragboard arrastre = evento.getDragboard();
-            boolean aceptado = false;
-            if (arrastre.hasFiles() && arrastre.getFiles().size() == 1) {
-                try {
-                    usarArchivoPortada(arrastre.getFiles().get(0));
-                    aceptado = true;
-                } catch (IllegalArgumentException ex) {
-                    mostrarError(filaPortada, ex.getMessage());
-                }
-            }
-            evento.setDropCompleted(aceptado);
-            evento.consume();
-        });
-
-        VBox lado = new VBox(8, new HBox(8, elegir, pegar, quitar), encuadrar, nombreImagen);
-        refrescarVistaPrevia();
-        return new HBox(14, marco, lado);
-    }
-
-    private void refrescarVistaPrevia() {
-        Image imagen = null;
-        if (archivoNuevo != null) {
-            Image candidata = new Image(archivoNuevo.toURI().toString(), 104, 134, true, true);
-            if (!candidata.isError()) imagen = candidata;
-        } else if (!quitarImagen && original != null) {
-            imagen = GestorImagenes.imagenDe(original, 104, 134);
-        }
-        if (imagen == null) imagen = GestorImagenes.iconoDeTipo(nombreTipo() + "S", 104, 134);
-        vistaPrevia.setImage(imagen);
-    }
-
     private Estado estadoActual() {
         return (Estado) grupoEstado.getSelectedToggle().getUserData();
     }
@@ -1042,7 +640,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         limpiarDe(termino);
         LocalDate desde = inicio.valorProperty().get();
         LocalDate hasta = termino.valorProperty().get();
-        if (desde != null && hasta != null && hasta.isBefore(desde)) {
+        if (ReglasForm.fechasInvertidas(desde, hasta)) {
             mostrarError(termino, "El termino no puede ser anterior al inicio.");
         }
     }
@@ -1138,6 +736,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         b1.setDefaultButton(false);
         b2.setDefaultButton(true);
         Terminal.dialogo(alerta, "CONFIRMAR", null, null);
+        Terminal.fondoTematico(alerta);
 
         return alerta.showAndWait().filter(b -> b == botonSi).isPresent();
     }
@@ -1147,9 +746,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
 
         if (!modificado) {
             try {
-                demoraBorrador.stop();
-                capturarBorrador = false;
-                borrarBorradorSiNuevo();
+                borrador.descartar();
             } catch (RuntimeException ex) {
                 mensaje.setText("!! No se pudo borrar el borrador: " + ex.getMessage());
                 return false;
@@ -1160,9 +757,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         if (preguntar("Hay cambios sin guardar. ¿Descartarlos?",
                 "DESCARTAR", "SEGUIR EDITANDO")) {
             try {
-                demoraBorrador.stop();
-                capturarBorrador = false;
-                borrarBorradorSiNuevo();
+                borrador.descartar();
             } catch (RuntimeException ex) {
                 mensaje.setText("!! No se pudo borrar el borrador: " + ex.getMessage());
                 return false;
@@ -1178,72 +773,72 @@ public abstract class FormularioItem<T extends ItemConsumption> {
     }
 
     private T construir(T existente) {
-        String t = titulo.getText().trim();
-        Estado e = estadoActual();
-        boolean conAvance = CON_AVANCE.contains(e);
-        boolean conTermino = CON_TERMINO.contains(e);
+        String tituloNuevo = titulo.getText().trim();
+        Estado estado = estadoActual();
+        boolean conAvance = CON_AVANCE.contains(estado);
+        boolean conTermino = CON_TERMINO.contains(estado);
 
-        double p = conAvance ? avance.getValor() : 0;
-        if (e == Estado.TERMINADO && avanceAutomaticoAlTerminar()) p = 100;
-        boolean sinIni = conAvance && sinInicio.isSelected();
-        boolean sinFin = conTermino && sinTermino.isSelected();
-        LocalDate ini = (conAvance && !sinIni) ? inicio.getValor() : null;
-        LocalDate fin = (conTermino && !sinFin) ? termino.getValor() : null;
-        if (ini != null && fin != null && fin.isBefore(ini)) {
+        double porcentaje = conAvance ? avance.getValor() : 0;
+        if (estado == Estado.TERMINADO && avanceAutomaticoAlTerminar()) porcentaje = 100;
+        boolean sinFechaInicio = conAvance && sinInicio.isSelected();
+        boolean sinFechaTermino = conTermino && sinTermino.isSelected();
+        LocalDate fechaInicio = (conAvance && !sinFechaInicio) ? inicio.getValor() : null;
+        LocalDate fechaTermino = (conTermino && !sinFechaTermino) ? termino.getValor() : null;
+        if (ReglasForm.fechasInvertidas(fechaInicio, fechaTermino)) {
             throw new ErrorCampo(termino, "El termino no puede ser anterior al inicio.");
         }
 
-        int veces = conAvance ? entero(repeticiones, "Las veces consumidas") : 0;
-        if (e == Estado.TERMINADO && veces < 1) veces = 1;
+        int vecesConsumido = conAvance ? entero(repeticiones, "Las veces consumidas") : 0;
+        if (estado == Estado.TERMINADO && vecesConsumido < 1) vecesConsumido = 1;
         String textoComentario = comentario.getText();
 
-        Map<String, Double> notas = new LinkedHashMap<>();
-        criterios.forEach((nombre, fila) -> notas.put(nombre, fila.getValor()));
+        Map<String, Double> notasCriterios = new LinkedHashMap<>();
+        criterios.forEach((nombre, fila) -> notasCriterios.put(nombre, fila.getValor()));
 
         double notaInicial = existente != null && existente.getCriterios().isEmpty()
-                && notas.values().stream().allMatch(java.util.Objects::isNull)
+                && notasCriterios.values().stream().allMatch(java.util.Objects::isNull)
                 ? existente.getNota() : 0;
-        T prueba = crear(t, notaInicial, e);
-        aplicarComunes(prueba, t, e, p, ini, fin, sinIni, sinFin, notas, veces, textoComentario);
-        if (existente == null && e == Estado.TERMINADO) {
-            if (veces == 1) prueba.setFechaPrimeraFinalizacion(fin);
-            prueba.agregarFechaTermino(fin);
+        T registro = crear(tituloNuevo, notaInicial, estado);
+        aplicarComunes(registro, tituloNuevo, estado, porcentaje, fechaInicio, fechaTermino, sinFechaInicio, sinFechaTermino, notasCriterios, vecesConsumido, textoComentario);
+        if (existente == null && estado == Estado.TERMINADO) {
+            if (vecesConsumido == 1) registro.setFechaPrimeraFinalizacion(fechaTermino);
+            registro.agregarFechaTermino(fechaTermino);
         }
-        prueba.validarCoherencia();
-        boolean tituloCambio = existente == null || !tituloIgual(existente.getTitulo(), t);
-        if (comprobador != null && tituloCambio && comprobador.existe(prueba.getTipo(), t, existente)) {
-            String texto = "Ya tienes «" + t + "» en " + prueba.getTipo() + ". ¿Guardar de todas formas?";
-            if (!preguntar(texto, "GUARDAR IGUAL", "REVISAR")) return null;
-        }
+        registro.validarCoherencia();
+        if (!confirmarDuplicado(registro, existente, tituloNuevo)) return null;
 
-        String rutaAnterior = (existente == null) ? null : existente.getRutaImagen();
-        String ruta = rutaAnterior;
-        if (archivoNuevo != null) {
-            ruta = GestorImagenes.copiar(archivoNuevo);
-            portadaNuevaPendiente = ruta;
-        } else if (quitarImagen) {
-            ruta = null;
-        }
+        String ruta = portada.rutaParaGuardar(existente);
 
-        if (existente != null) {
-            LocalDate primera = existente.getFechaPrimeraFinalizacion();
-            if (e == Estado.TERMINADO && veces == 1
-                    && existente.getVecesConsumido() <= 1) primera = fin;
-            prueba.setFechaPrimeraFinalizacion(primera);
-            List<LocalDate> fechas = new ArrayList<>(existente.getFechasTermino());
-            LocalDate terminoAnterior = existente.getFechaTermino();
-            if (e == Estado.TERMINADO && fin != null && !fin.equals(terminoAnterior)) {
-                if (terminoAnterior != null) fechas.remove(terminoAnterior);
-                fechas.add(fin);
-            } else if (e == Estado.TERMINADO && fin == null && terminoAnterior != null) {
-                fechas.remove(terminoAnterior);
-            }
-            prueba.setFechasTermino(fechas);
-            prueba.setNumero(existente.getNumero());
-            prueba.setFavorito(existente.isFavorito());
+        if (existente != null) conservarHistorial(registro, existente, estado, fechaTermino, vecesConsumido);
+        registro.setRutaImagen(ruta);
+        return registro;
+    }
+
+    private boolean confirmarDuplicado(T registro, T existente, String tituloNuevo) {
+        boolean tituloCambio = existente == null || !tituloIgual(existente.getTitulo(), tituloNuevo);
+        if (comprobador != null && tituloCambio && comprobador.existe(registro.getTipo(), tituloNuevo, existente)) {
+            String texto = "Ya tienes «" + tituloNuevo + "» en " + registro.getTipo() + ". ¿Guardar de todas formas?";
+            if (!preguntar(texto, "GUARDAR IGUAL", "REVISAR")) return false;
         }
-        prueba.setRutaImagen(ruta);
-        return prueba;
+        return true;
+    }
+
+    private void conservarHistorial(T registro, T existente, Estado estado, LocalDate fechaTermino, int vecesConsumido) {
+        LocalDate primera = existente.getFechaPrimeraFinalizacion();
+        if (estado == Estado.TERMINADO && vecesConsumido == 1
+                && existente.getVecesConsumido() <= 1) primera = fechaTermino;
+        registro.setFechaPrimeraFinalizacion(primera);
+        List<LocalDate> fechas = new ArrayList<>(existente.getFechasTermino());
+        LocalDate terminoAnterior = existente.getFechaTermino();
+        if (estado == Estado.TERMINADO && fechaTermino != null && !fechaTermino.equals(terminoAnterior)) {
+            if (terminoAnterior != null) fechas.remove(terminoAnterior);
+            fechas.add(fechaTermino);
+        } else if (estado == Estado.TERMINADO && fechaTermino == null && terminoAnterior != null) {
+            fechas.remove(terminoAnterior);
+        }
+        registro.setFechasTermino(fechas);
+        registro.setNumero(existente.getNumero());
+        registro.setFavorito(existente.isFavorito());
     }
 
     private void aplicarComunes(T item, String t, Estado e, double p,
@@ -1268,10 +863,10 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         titulo.setText(item.getTitulo());
         chips.get(item.getEstado()).setSelected(true);
         avance.setValor(item.getPorcentaje());
-            inicio.setValor(item.getFechaInicio());
-            termino.setValor(item.getFechaTermino());
-            sinInicio.setSelected(item.isSinFechaInicio());
-            sinTermino.setSelected(item.isSinFechaTermino());
+        inicio.setValor(item.getFechaInicio());
+        termino.setValor(item.getFechaTermino());
+        sinInicio.setSelected(item.isSinFechaInicio());
+        sinTermino.setSelected(item.isSinFechaTermino());
         repeticiones.setText(String.valueOf(item.getVecesConsumido()));
         comentario.setText(item.getComentario());
         conQuien.setText(item.getConQuien());
@@ -1288,7 +883,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
 
     protected int entero(TextField f, String campo) {
         try {
-            return Integer.parseInt(f.getText().trim());
+            return ReglasForm.leerEntero(f.getText());
         } catch (NumberFormatException ex) {
             throw new ErrorCampo(f, campo + " debe ser un numero entero.");
         }
@@ -1296,7 +891,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
 
     protected double decimal(TextField f, String campo) {
         try {
-            return Double.parseDouble(f.getText().trim().replace(',', '.'));
+            return ReglasForm.leerDecimal(f.getText());
         } catch (NumberFormatException ex) {
             throw new ErrorCampo(f, campo + " debe ser un numero.");
         }
@@ -1308,8 +903,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
             String texto = f.getText().trim();
             if (texto.isEmpty()) return;
             try {
-                Double.parseDouble(texto.replace(',', '.'));
-                f.setText(texto.replace('.', ','));
+                f.setText(ReglasForm.normalizarDecimal(texto));
             } catch (NumberFormatException ex) {}
         });
     }

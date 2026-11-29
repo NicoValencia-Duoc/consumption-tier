@@ -34,13 +34,9 @@
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-weight: normal;
     -fx-font-size: 14px;
-    -fx-border-width: 0;
-    -fx-padding: 6 12 6 12;
 }
 .pestana-barra:hover { -fx-text-fill: -c-y; }
 .pestana-barra-activa {
-    -fx-background-color: -c-y;
-    -fx-text-fill: -c-yt;
     -fx-border-color: transparent;
 }
 .cabecera { -fx-border-color: transparent transparent -c-ln transparent; }
@@ -60,7 +56,6 @@
 .text-field:focused, .text-area:focused, .buscador:focused, .combo-box:focused {
     -fx-border-color: -c-y;
 }
-.slider .track, .slider .thumb { -fx-background-radius: 0; }
 
 /* ----- Tarjetas de INICIO ----- */
 .tarjeta:hover { -fx-border-color: -c-acento; }
@@ -83,20 +78,14 @@
 .contador-seleccion { -fx-text-fill: -c-r; }
 
 /* ----- Dialogos: ventanas de terminal con barra de titulo amarilla ----- */
-.dialog-pane {
-    -fx-background-color: -c-bg;
-    -fx-border-color: -c-y;
-    -fx-border-width: 1;
-}
+
 .dialog-pane > .header-panel {
-    -fx-background-color: -c-y;
     -fx-border-color: transparent;
 }
 .dialog-pane > .header-panel .label {
-    -fx-text-fill: -c-yt;
     -fx-effect: null;
 }
-.dialog-pane .button:hover { -fx-border-color: -c-y; -fx-text-fill: -c-y; }
+.dialog-pane .button:hover { -fx-text-fill: -c-y; }
 .dialog-pane .button.boton-dialogo:hover { -fx-border-color: -c-y; }
 .seccion-form {
     -fx-font-family: "Share Tech Mono", "Consolas";
@@ -105,7 +94,6 @@
 }
 
 /* ----- Menus emergentes ----- */
-.context-menu { -fx-border-color: -c-y; }
 
 /* ----- Barras de desplazamiento: finas y cuadradas ----- */
 .scroll-bar { -fx-background-color: transparent; -fx-padding: 0; }
@@ -164,14 +152,12 @@
 .pie-maw {
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-size: 12px;
-    -fx-text-fill: -c-mt;
     -fx-border-color: -c-ln transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
     -fx-padding: 6 0 0 0;
 }
 
 .chip-tier { -fx-background-color: -c-bg; }
-
 
 /* =====================================================================
    PARTE 3
@@ -180,7 +166,6 @@
 /* Amarillo para texto: igual a -c-y salvo que el tema lo redefina (SOLAR) */
 .root, .cal-panel, .context-menu { -c-yl: -c-y; }
 
-.boton-accion { -fx-text-fill: -c-yl; -fx-border-color: -c-yl; }
 .estado-progreso { -fx-text-fill: -c-yl; -fx-border-color: -c-yl; }
 .table-cell.estado-progreso { -fx-text-fill: -c-yl; }
 .dias-en-curso { -fx-text-fill: -c-yl; }
@@ -188,7 +173,7 @@
 .boton-musica { -fx-text-fill: -c-yl; }
 .aviso-boton { -fx-text-fill: -c-yl; }
 .pestana-barra:hover { -fx-text-fill: -c-yl; }
-.pestana-barra-activa:hover { -fx-text-fill: -c-yt; }
+
 .dialog-pane .button.boton-dialogo.boton-accion { -fx-text-fill: -c-yl; -fx-border-color: -c-yl; }
 .dialog-pane .button:hover, .dialog-pane .button.boton-dialogo:hover {
     -fx-border-color: -c-yl;
@@ -206,7 +191,6 @@
 /* Paneles enmarcados del detalle */
 .panel-ficha {
     -fx-border-color: -c-ln;
-    -fx-border-width: 1;
     -fx-padding: 12;
 }
 .panel-titulo {
@@ -239,8 +223,6 @@
 .titulo-pagina {
     -fx-font-family: "Orbitron", "Segoe UI";
     -fx-font-size: 28px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -c-tx;
 }
 
 /* Contador de las pestanas */
@@ -273,7 +255,6 @@
 .pie-texto {
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-size: 12px;
-    -fx-text-fill: -c-mt;
 }
 .pie-nivel {
     -fx-font-family: "Share Tech Mono", "Consolas";
@@ -299,17 +280,15 @@
 .etiqueta-sesion {
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-size: 14px;
-    -fx-text-fill: -c-mt;
 }
 
 /* Buscador con $ fijo */
 .campo-busqueda {
     -fx-background-color: -c-pn;
     -fx-border-color: -c-ln;
-    -fx-border-width: 1;
     -fx-padding: 0 0 0 10;
 }
-.campo-busqueda-foco { -fx-border-color: -c-y; }
+
 .campo-busqueda-signo {
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-size: 14px;
@@ -336,7 +315,6 @@
 /* Tarjetas pendientes: borde discontinuo y trama rayada */
 .tarjeta-pendiente {
     -fx-opacity: 0.75;
-    -fx-border-color: -c-mt;
     -fx-border-style: segments(6, 4);
     -fx-border-width: 1;
 }
@@ -356,8 +334,6 @@
 .vacio-titulo {
     -fx-font-family: "Orbitron", "Segoe UI";
     -fx-font-size: 18px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -c-tx;
 }
 
 /* Tablas */
@@ -376,9 +352,8 @@
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-size: 12px;
     -fx-font-weight: normal;
-    -fx-text-fill: -c-acento;
 }
-.col-id, .col-inicio, .col-termino, .col-avance { -fx-text-fill: -c-mt; }
+
 .col-titulo { -fx-text-fill: -c-tx; }
 .col-nota { -fx-text-fill: -c-tx; -fx-font-weight: bold; }
 .table-row-cell:marcada {
@@ -395,7 +370,6 @@
 .nombre-criterio {
     -fx-font-family: "Share Tech Mono", "Consolas";
     -fx-font-size: 13px;
-    -fx-text-fill: -c-mt;
 }
 .led-seg { -fx-background-color: -c-ln; }
 .led-seg-lleno { -fx-background-color: -c-g; }
@@ -431,7 +405,6 @@
 }
 .pie-fila { -fx-padding: 6 12 0 0; }
 
-
 /* =====================================================================
    MENU DE CLIC DERECHO Y MINIATURAS DE TABLA (todos los temas)
    ===================================================================== */
@@ -444,7 +417,6 @@
 
 .context-menu { -fx-padding: 2 0 2 0; }
 .context-menu .menu-item {
-    -fx-background-color: transparent;
     -fx-padding: 7 36 7 10;
 }
 .context-menu .menu-item .label {
@@ -454,18 +426,17 @@
 }
 .context-menu .menu-item:focused { -fx-background-color: -c-ln; }
 .context-menu .menu-item:focused .label { -fx-text-fill: -c-tx; }
-.context-menu .menu-item:disabled .label { -fx-text-fill: -c-mt; -fx-opacity: 0.45; }
+.context-menu .menu-item:disabled .label { -fx-opacity: 0.45; }
 
 .context-menu .menu-item .menu-icono { -fx-text-fill: -c-mt; }
 .context-menu .menu-item:focused .menu-icono { -fx-opacity: 0; }
-.context-menu .menu-item .menu-flecha { -fx-text-fill: -c-tx; -fx-opacity: 0; }
+.context-menu .menu-item .menu-flecha { -fx-opacity: 0; }
 .context-menu .menu-item:focused .menu-flecha { -fx-opacity: 1; }
 
 .context-menu .menu .arrow { -fx-background-color: -c-mt; }
 .context-menu .menu:focused .arrow { -fx-background-color: -c-tx; }
 
 .context-menu .menu-item.menu-peligro:focused .label { -fx-text-fill: -c-r; }
-
 
 /* ================================================================
    REVISION APROBADA A+B+C+D+E — COMPARTIDA POR LOS SEIS TEMAS
@@ -493,7 +464,7 @@
     -fx-border-width: 1;
 }
 .text-field, .text-area, .combo-box { -fx-text-fill: -c-tx; }
-.text-field { -fx-prompt-text-fill: -c-mt; }
+
 .combo-box .arrow, .menu-button .arrow { -fx-background-color: -c-yl; }
 .check-box .box { -fx-border-color: -c-mt; }
 /* B: jerarquia: datos principales / etiquetas secundarias / metadatos */
@@ -603,7 +574,6 @@
     -fx-padding: 6 12 6 12;
 }
 
-
 /* Centrar los encabezados de las tablas */
 .table-view .column-header .label {
     -fx-alignment: CENTER;
@@ -620,7 +590,6 @@
 /* THE MAW / capsula 29: opciones y tarjetas compactas. */
 .boton-opciones {
     -fx-text-fill: -c-acento;
-    -fx-font-size: 20px;
     -fx-padding: 2 8 2 8;
 }
 .boton-opciones:hover { -fx-text-fill: -c-y; }
@@ -785,7 +754,7 @@
     -fx-effect: dropshadow(gaussian, -c-acento, 14, 0.45, 0, 0);
 }
 
-/* ESTADISTICAS (cápsula 32): paneles y graficos LED. Tamanos de texto en em: siguen la escala de OPCIONES. */
+/* ESTADISTICAS (cápsula 32): paneles y gráficos. Tamanos de texto en em: siguen la escala de OPCIONES. */
 .panel-estadistica { -fx-background-color: -c-pn; -fx-border-color: -c-ln; -fx-border-width: 1; }
 .panel-estadistica-cuerpo { -fx-padding: 12 14 12 14; }
 .panel-esquina {
@@ -795,58 +764,7 @@
 }
 .panel-esquina-sup { -fx-border-width: 2 2 0 0; }
 .panel-esquina-inf { -fx-border-width: 0 2 2 0; }
-.led-e {
-    -fx-background-color: -c-ln;
-    -fx-background-insets: 0;
-    -fx-background-radius: 0;
-    -fx-border-width: 0;
-}
 
-.led-e.led-e-on {
-    -fx-background-color: -c-acento;
-}
-
-.led-e.led-e-actual {
-    -fx-background-color: -c-y;
-}
-
-/* Segmentos encendidos por tier */
-
-.led-e.tier-s {
-    -fx-background-color: #ff2fa0;
-    -fx-border-width: 0;
-}
-
-.led-e.tier-a {
-    -fx-background-color: #ff8a1f;
-    -fx-border-width: 0;
-}
-
-.led-e.tier-b {
-    -fx-background-color: #fcee0a;
-    -fx-border-width: 0;
-}
-
-.led-e.tier-c {
-    -fx-background-color: #39ff88;
-    -fx-border-width: 0;
-}
-
-.led-e.tier-d {
-    -fx-background-color: #2fd8ff;
-    -fx-border-width: 0;
-}
-
-.led-e.tier-f {
-    -fx-background-color: #9b6bff;
-    -fx-border-width: 0;
-}
-.led-guia {
-    -fx-border-color: -c-mt transparent transparent transparent;
-    -fx-border-width: 1 0 0 0;
-    -fx-border-style: dashed;
-    -fx-opacity: 0.55;
-}
 /* 32B: barras estadisticas continuas; no afecta a los LED del pie ni del arranque. */
 .grafico-pista {
     -fx-background-color: -c-ln;

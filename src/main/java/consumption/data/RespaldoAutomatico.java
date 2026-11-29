@@ -29,14 +29,13 @@ public final class RespaldoAutomatico {
     public static boolean crearSiCambio(LocalDateTime ahora) {
         try {
             return BarreraEscritura.conBloqueo(() -> {
-                if (Files.exists(Rutas.BASE.resolve("diario-restauracion-c14/active")))
+                if (Files.exists(Rutas.DIARIO_ACTIVO))
                     return false;
                 if (!Files.exists(Rutas.DATOS)) return false;
                 Files.createDirectories(Rutas.RESPALDOS);
                 borrarTemporales();
                 List<Path> previas = listar();
                 if (!previas.isEmpty() && mismoDatos(previas.get(previas.size() - 1))) {
-                    // Reparar retencion pendiente incluso sin cambios de biblioteca.
                     podar();
                     return false;
                 }

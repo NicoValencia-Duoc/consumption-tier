@@ -2,6 +2,7 @@ package consumption.ui;
 
 import consumption.model.ItemConsumption;
 import consumption.model.NivelMaw;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.PauseTransition;

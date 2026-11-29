@@ -1,9 +1,29 @@
 package consumption.data;
 
-import com.google.gson.*;
-import consumption.model.*;
-import java.util.*;
+import consumption.model.AmbitoGenero;
+import consumption.model.BibliotecaGeneros;
+import consumption.model.ItemConsumption;
+import consumption.model.NombreGenero;
+import consumption.model.ReferenciaGenero;
+import consumption.model.TagGenero;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.BiPredicate;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 
 public final class FormatoGeneros {
     public static final int VERSION = 2;

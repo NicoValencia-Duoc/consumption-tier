@@ -27,7 +27,7 @@ public final class ReglasTabla {
     }
 
     public static String textoRegistros(String tipo, int cantidad) {
-        return tipo + " · " + cantidad + (cantidad == 1 ? " REGISTRO" : " REGISTROS");
+        return tipo + " · " + textoCantidad(cantidad);
     }
 
     public static String textoCantidad(int cantidad) {

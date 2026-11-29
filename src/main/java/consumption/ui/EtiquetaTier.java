@@ -2,6 +2,7 @@ package consumption.ui;
 
 import consumption.model.ItemConsumption;
 import consumption.model.Tier;
+
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 

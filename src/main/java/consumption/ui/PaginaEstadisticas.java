@@ -1,17 +1,37 @@
 package consumption.ui;
 
-import consumption.model.*;
-import javafx.geometry.*;
+import consumption.model.Estadisticas;
+import consumption.model.Estado;
+import consumption.model.Formato;
+import consumption.model.GraficosEstadisticas;
+import consumption.model.ItemConsumption;
+import consumption.model.Juego;
+import consumption.model.Libro;
+import consumption.model.Pelicula;
+import consumption.model.Serie;
+
+import javafx.geometry.HPos;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
 import javafx.scene.control.Button;
-import java.util.function.Consumer;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.*;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class PaginaEstadisticas extends VBox {
     private static final int TOPE_GENEROS = 10;

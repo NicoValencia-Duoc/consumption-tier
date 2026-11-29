@@ -2,6 +2,7 @@ package consumption.ui;
 
 import consumption.model.NombreGenero;
 import consumption.model.ReferenciaGenero;
+
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;

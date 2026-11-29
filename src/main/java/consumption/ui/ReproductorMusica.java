@@ -1,9 +1,15 @@
 package consumption.ui;
 
-import javafx.beans.property.*;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
-
 import javafx.util.Duration;
 
 import java.io.BufferedReader;
@@ -15,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class ReproductorMusica {
 
@@ -134,7 +141,7 @@ public class ReproductorMusica {
             nuevo.currentTimeProperty().addListener((obs, antes, ahora) -> actualizarProgreso(nuevo));
             nuevo.play();
 
-            titulo.set(pista.textoCompleto().toUpperCase());
+            titulo.set(pista.textoCompleto().toUpperCase(Locale.ROOT));
             sonando.set(false);
         } catch (Exception e) {
             alFallar();

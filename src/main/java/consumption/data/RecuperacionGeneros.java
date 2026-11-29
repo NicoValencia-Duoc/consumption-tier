@@ -1,7 +1,21 @@
 package consumption.data;
 
-import consumption.model.*;
-import java.util.*;
+import consumption.model.AmbitoGenero;
+import consumption.model.BibliotecaGeneros;
+import consumption.model.ItemConsumption;
+import consumption.model.NombreGenero;
+import consumption.model.ReferenciaGenero;
+import consumption.model.TagGenero;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 public final class RecuperacionGeneros {
     private RecuperacionGeneros() {}

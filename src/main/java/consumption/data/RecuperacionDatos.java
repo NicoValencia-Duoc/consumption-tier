@@ -1,9 +1,5 @@
 package consumption.data;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -11,8 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -20,6 +16,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 public final class RecuperacionDatos {
     private static final int VERSION_ADMITIDA = 1;
@@ -142,7 +142,7 @@ public final class RecuperacionDatos {
     static <T> T ejecutarProtegido(Operacion<T> operacion) throws IOException {
         try {
             return BarreraEscritura.conBloqueo(() -> {
-                Path active = Rutas.BASE.resolve("diario-restauracion-c14/active");
+                Path active = Rutas.DIARIO_ACTIVO;
                 if (Files.exists(active) && !DiarioRestauracion.enTransaccion())
                     throw new IOException("Recuperacion pendiente: operacion bloqueada");
                 return operacion.ejecutar();

@@ -1,6 +1,7 @@
 package consumption.ui;
 
 import consumption.data.Preferencias;
+
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.stage.Screen;

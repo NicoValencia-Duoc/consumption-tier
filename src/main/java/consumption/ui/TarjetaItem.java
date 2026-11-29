@@ -1,19 +1,26 @@
 package consumption.ui;
 
 import consumption.data.GestorImagenes;
-import consumption.model.ItemConsumption;
 import consumption.model.Estado;
 import consumption.model.Formato;
+import consumption.model.ItemConsumption;
 import consumption.model.Numeracion;
 import consumption.model.ReglasInicio;
+import consumption.model.Tier;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.effect.ColorAdjust;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
 import java.time.LocalDate;
 
 public class TarjetaItem extends VBox {
@@ -21,9 +28,27 @@ public class TarjetaItem extends VBox {
     private static final ColorAdjust GRISES = new ColorAdjust(0, -1, -0.15, 0);
     private static final double ESQUINA = 10;
     private final Region[] esquinas = new Region[4];
-    public TarjetaItem(ItemConsumption item, boolean compacta){
+    record Contenido(String titulo, String tipo, String letra, Estado estado, String nota,
+                     Tier tier, boolean favorito, String dias, String comentario, Image imagen) {}
 
-        boolean pendiente = item.getEstado() == Estado.PENDIENTE;
+    private final Contenido contenido;
+
+    static Contenido contenidoDe(ItemConsumption item, boolean compacta) {
+        return new Contenido(item.getTitulo(), Numeracion.etiqueta(item.getNumero()) + " · " + Nombres.singular(item.getTipo()),
+                item.getLetra(), item.getEstado(), Formato.decimal(item.getNota()), item.getTier(), item.isFavorito(),
+                ReglasInicio.textoDias(item, LocalDate.now()), item.getComentario(),
+                GestorImagenes.imagenDe(item, compacta ? 180 : 215, compacta ? 87 : 104));
+    }
+
+    boolean coincide(Contenido actual) { return contenido.equals(actual); }
+
+    public TarjetaItem(ItemConsumption item, boolean compacta) {
+        this(contenidoDe(item, compacta), compacta);
+    }
+
+    TarjetaItem(Contenido contenido, boolean compacta) {
+        this.contenido = contenido;
+        boolean pendiente = contenido.estado() == Estado.PENDIENTE;
 
         getStyleClass().add("tarjeta");
         setSpacing(compacta ? 6 : 8);
@@ -33,21 +58,21 @@ public class TarjetaItem extends VBox {
         StackPane miniatura = new StackPane();
         miniatura.getStyleClass().add("miniatura");
 
-        Image imagen = GestorImagenes.imagenDe(item, compacta ? 180 : 215, compacta ? 87 : 104);
+        Image imagen = contenido.imagen();
         if (imagen != null) {
             miniatura.getChildren().add(new ImageView(imagen));
         } else {
-            Label letra = new Label(item.getLetra());
+            Label letra = new Label(contenido.letra());
             letra.getStyleClass().add("letra");
             miniatura.getChildren().add(letra);
         }
 
-        Label tipo = new Label(Numeracion.etiqueta(item.getNumero()) + " · " + Nombres.singular(item.getTipo()));
+        Label tipo = new Label(contenido.tipo());
         tipo.getStyleClass().add("tipo");
         StackPane.setAlignment(tipo, Pos.BOTTOM_LEFT);
         miniatura.getChildren().add(tipo);
 
-        if (item.isFavorito()) {
+        if (contenido.favorito()) {
             Label estrella = new Label("★");
             estrella.getStyleClass().add("estrella");
             StackPane.setAlignment(estrella, Pos.TOP_LEFT);
@@ -55,18 +80,18 @@ public class TarjetaItem extends VBox {
             miniatura.getChildren().add(estrella);
         }
 
-        EtiquetaTier tier = EtiquetaTier.de(item);
+        EtiquetaTier tier = contenido.tier() == null ? null : new EtiquetaTier(contenido.tier(), null);
         if (tier != null) {
             StackPane.setAlignment(tier, Pos.TOP_RIGHT);
             StackPane.setMargin(tier, new Insets(5, 5, 0, 0));
             miniatura.getChildren().add(tier);
         }
 
-        Label titulo = new Label(item.getTitulo());
+        Label titulo = new Label(contenido.titulo());
         titulo.getStyleClass().add("titulo-item");
 
-        Label estado = new Label((pendiente ? "▒ " : "● ") + item.getEstado().getEtiqueta());
-        estado.getStyleClass().addAll("estado", item.getEstado().getClaseCss());
+        Label estado = new Label((pendiente ? "▒ " : "● ") + contenido.estado().getEtiqueta());
+        estado.getStyleClass().addAll("estado", contenido.estado().getClaseCss());
 
         HBox fila;
         if (pendiente) {
@@ -76,7 +101,7 @@ public class TarjetaItem extends VBox {
             HBox.setHgrow(espacio, Priority.ALWAYS);
             fila = new HBox(vacia, espacio, estado);
         } else {
-            Label nota = new Label(Formato.decimal(item.getNota()));
+            Label nota = new Label(contenido.nota());
             nota.getStyleClass().add("nota");
             Region espacio = new Region();
             HBox.setHgrow(espacio, Priority.ALWAYS);
@@ -86,7 +111,7 @@ public class TarjetaItem extends VBox {
 
         getChildren().addAll(miniatura, titulo, fila);
 
-        String dias = ReglasInicio.textoDias(item, LocalDate.now());
+        String dias = contenido.dias();
         if (dias != null) {
             Label diasEnCurso = new Label(dias);
             diasEnCurso.getStyleClass().add("dias-en-curso");
@@ -104,7 +129,7 @@ public class TarjetaItem extends VBox {
             hoverProperty().addListener((obs, antes, ahora) -> miniatura.setEffect(ahora ? null : GRISES));
         }
 
-        Tooltip globo = TooltipoComentario.de(item.getComentario());
+        Tooltip globo = TooltipoComentario.de(contenido.comentario());
         if (globo != null) Tooltip.install(this, globo);
 
         String[] clases = {"esquina-si", "esquina-sd", "esquina-ii", "esquina-id"};

@@ -10,6 +10,7 @@ import consumption.data.RespaldoZip;
 import consumption.data.Rutas;
 import consumption.model.ItemConsumption;
 import consumption.model.Numeracion;
+
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
@@ -213,11 +214,7 @@ final class AccionesDatos {
         selector.getDialogPane().getStylesheets().setAll(hojas.get());
         Terminal.dialogo(selector, "PAPELERA", "boton-accion", "RESTAURAR");
 
-        javafx.scene.control.ComboBox<Papelera.Entrada> combo =
-                (javafx.scene.control.ComboBox<Papelera.Entrada>)
-                        selector.getDialogPane().lookup(".combo-box");
-
-        if (combo != null) {
+        if (selector.getDialogPane().lookup(".combo-box") instanceof javafx.scene.control.ComboBox<?> combo) {
             combo.setMinWidth(420);
             combo.setPrefWidth(420);
             combo.setMaxWidth(Double.MAX_VALUE);

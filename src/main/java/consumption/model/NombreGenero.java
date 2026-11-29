@@ -9,7 +9,13 @@ public final class NombreGenero {
 
     public static String clave(String nombre) {
         if (nombre == null) return "";
-        String texto = Normalizer.normalize(nombre.strip(), Normalizer.Form.NFC);
+        String limpio = nombre.strip();
+        boolean ascii = true;
+        for (int i = 0; i < limpio.length(); i++) {
+            if (limpio.charAt(i) > 127) { ascii = false; break; }
+        }
+        if (ascii) return limpio.toUpperCase(Locale.ROOT);
+        String texto = Normalizer.normalize(limpio, Normalizer.Form.NFC);
         texto = Normalizer.normalize(texto.toUpperCase(Locale.ROOT), Normalizer.Form.NFC);
         StringBuilder resultado = new StringBuilder();
         texto.codePoints().forEach(cp -> {

@@ -70,6 +70,7 @@ public record ConsultaGeneros(String libre, List<String> claves, boolean valida)
 
     public boolean coincideTabla(ItemConsumption item) {
         if (!valida) return false;
+        if (libre.isEmpty() && claves.isEmpty() && item != null) return true;
         List<String> generos = claves(item);
         String claveLibre = NombreGenero.clave(libre);
         return generos.containsAll(claves) && (libre.isEmpty()
@@ -79,6 +80,7 @@ public record ConsultaGeneros(String libre, List<String> claves, boolean valida)
 
     public boolean coincideInicio(ItemConsumption item) {
         if (!valida) return false;
+        if (libre.isEmpty() && claves.isEmpty() && item != null) return true;
         List<String> generos = claves(item);
         if (!generos.containsAll(claves)) return false;
         if (libre.isEmpty()) return true;

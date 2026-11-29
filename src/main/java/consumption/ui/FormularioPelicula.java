@@ -4,6 +4,7 @@ import consumption.model.Estado;
 import consumption.model.Pelicula;
 
 import javafx.scene.control.TextField;
+
 import java.util.List;
 
 public class FormularioPelicula extends FormularioItem<Pelicula> {
@@ -18,10 +19,10 @@ public class FormularioPelicula extends FormularioItem<Pelicula> {
     @Override protected String nombreTipo() { return "PELICULA"; }
 
     @Override protected void agregarCamposPropios() {
-        agregarFila("DIRIGIDA POR", director);
+        agregarFilaBorrador("DIRIGIDA POR", director, "DIRIGIDA POR#T0");
         agregarCampoGenero(genero);
-        agregarFila("DURACION (MIN)", duracion);
-        agregarFila("AÑO", anio);
+        agregarFilaBorrador("DURACION (MIN)", duracion, "DURACION (MIN)#T0");
+        agregarFilaBorrador("AÑO", anio, "AÑO#T0");
     }
 
     @Override protected void cargarPropios(Pelicula p) {

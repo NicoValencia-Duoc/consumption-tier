@@ -38,20 +38,18 @@
     -fx-border-color: -c-ln;
     -fx-text-fill: -c-mt;
     -fx-font-weight: bold;
-    -fx-cursor: hand;
 }
 .filtro-activo { -fx-border-color: -c-r; -fx-text-fill: -c-r; }
 .pestana.boton-superar { -fx-text-fill: #ff2fa0; -fx-border-color: #ff2fa0; }
 .pestana.boton-superar:hover { -fx-effect: dropshadow(gaussian, rgba(255,47,160,0.6), 8, 0.2, 0, 0); }
 /* ===== Botones, campos y controles ===== */
 .boton-accion { -fx-text-fill: -c-y; -fx-border-color: -c-y; }
-.boton-peligro { -fx-text-fill: -c-r; -fx-border-color: -c-r; }
+
 .button:disabled { -fx-opacity: 0.35; }
 .mensaje-error { -fx-text-fill: -c-r; -fx-font-weight: bold; }
 
 .text-field, .text-area {
     -fx-background-color: -c-pn;
-    -fx-text-fill: -c-tx;
     -fx-border-color: -c-ln;
 }
 .text-area { -fx-control-inner-background: -c-pn; }
@@ -59,31 +57,27 @@
 .buscador {
     -fx-background-color: -c-pn;
     -fx-text-fill: -c-tx;
-    -fx-prompt-text-fill: -c-mt;
     -fx-border-color: -c-ln;
 }
-.subtitulo { -fx-text-fill: -c-mt; -fx-font-size: 12px; }
+.subtitulo { -fx-font-size: 12px; }
 .combo-box { -fx-background-color: -c-pn; -fx-border-color: -c-ln; }
 .combo-box .list-cell { -fx-text-fill: -c-tx; -fx-background-color: transparent; }
 .combo-box .arrow { -fx-background-color: -c-mt; }
-.combo-box-popup .list-view { -fx-background-color: -c-pn; -fx-border-color: -c-ln; }
-.combo-box-popup .list-cell { -fx-background-color: -c-pn; -fx-text-fill: -c-tx; }
+.combo-box-popup .list-view { -fx-border-color: -c-ln; }
+
 .combo-box-popup .list-cell:hover { -fx-background-color: -c-ln; }
 
 .check-box { -fx-text-fill: -c-tx; }
 .check-box .box {
     -fx-background-color: transparent;
-    -fx-background-radius: 0;
-    -fx-border-color: -c-mt;
     -fx-border-width: 1;
-    -fx-border-radius: 0;
 }
 .check-box:hover .box { -fx-border-color: -c-acento; }
 .check-box:selected .box { -fx-background-color: -c-y; -fx-border-color: -c-y; }
 .check-box:selected .mark { -fx-background-color: -c-yt; }
 
 .slider .track { -fx-background-color: -c-ln; }
-.slider .thumb { -fx-background-color: -c-y; }
+
 /* ===== Galeria de INICIO: tarjetas, estados y tiers ===== */
 .tarjeta { -fx-background-color: -c-pn; -fx-border-color: -c-ln; -fx-padding: 10; }
 .miniatura {
@@ -109,7 +103,6 @@
 .titulo-item {
     -fx-font-family: "Orbitron", "Segoe UI";
     -fx-font-size: 14px;
-    -fx-font-weight: bold;
 }
 .nota {
     -fx-font-family: "Orbitron", "Segoe UI";
@@ -127,7 +120,7 @@
     -fx-border-color: -c-gr;
     -fx-border-style: dashed;
 }
-.tarjeta-pendiente:hover { -fx-opacity: 1; }
+
 .dias-en-curso { -fx-text-fill: -c-y; -fx-font-size: 11px; -fx-font-weight: bold; }
 /* Tier: colores fijos (no dependen del tema) */
 .tier {
@@ -162,8 +155,6 @@
     -fx-background-color: transparent;
     -fx-border-width: 1;
     -fx-padding: 2 12 2 12;
-    -fx-font-size: 12px;
-    -fx-font-weight: bold;
     -fx-cursor: hand;
 }
 .chip-s { -fx-border-color: #ff2fa0; -fx-text-fill: #ff2fa0; }
@@ -194,14 +185,13 @@
     -fx-border-color: -c-ln;
     -fx-size: 36;
 }
-.table-view .column-header .label { -fx-text-fill: -c-acento; -fx-font-weight: bold; }
+.table-view .column-header .label { -fx-font-weight: bold; }
 .table-view .placeholder .label { -fx-text-fill: -c-mt; }
 /* Filas: fondo y lineas punteadas entre ellas */
 .table-row-cell {
     -fx-background-color: -c-pn;
     -fx-border-color: transparent transparent -c-ln transparent;
     -fx-border-style: solid solid segments(2, 3) solid;
-    -fx-border-width: 0 0 1 0;
 }
 .table-row-cell:empty { -fx-border-color: transparent; }
 /* La seleccion nativa no se ve: las filas marcadas lo hacen con las casillas */
@@ -247,13 +237,12 @@
     -fx-effect: dropshadow(gaussian, rgba(255,47,160,0.8), 6, 0.3, 0, 0);
 }
 .barrita-marca { -fx-background-color: #f2f2f2; }
-.barrita-texto { -fx-text-fill: -c-mt; -fx-font-size: 11px; -fx-font-weight: bold; }
+.barrita-texto { -fx-font-size: 11px; -fx-font-weight: bold; }
 .barrita-texto.exceso { -fx-text-fill: #ff2fa0; }
 /* ===== Detalle y barra de avance ===== */
 .titulo-detalle {
     -fx-font-family: "Orbitron", "Segoe UI";
     -fx-font-size: 26px;
-    -fx-font-weight: bold;
 }
 .valor-criterio { -fx-text-fill: -c-g; -fx-font-weight: bold; }
 
@@ -280,7 +269,6 @@
 .dialog-pane .button {
     -fx-background-color: transparent;
     -fx-border-color: -c-ln;
-    -fx-text-fill: -c-tx;
     -fx-font-weight: bold;
 }
 /* Encabezado de los dialogos ("THE MAW TIENE HAMBRE"), con el destello rojo de las secciones */
@@ -321,7 +309,7 @@
     -fx-background-color: -c-ln;
     -fx-min-height: 1; -fx-pref-height: 1; -fx-max-height: 1;
 }
-.etiqueta-form { -fx-text-fill: -c-mt; -fx-font-weight: bold; -fx-font-size: 13px; }
+.etiqueta-form { -fx-font-weight: bold; -fx-font-size: 13px; }
 .error-campo { -fx-text-fill: -c-r; -fx-font-size: 12px; -fx-font-weight: bold; }
 /* Estado como etiquetas */
 .chip {
@@ -331,7 +319,6 @@
     -fx-font-weight: bold;
     -fx-font-size: 12px;
     -fx-padding: 4 10 4 10;
-    -fx-cursor: hand;
 }
 .chip:hover { -fx-border-color: -c-acento; }
 .chip:selected { -fx-background-color: -c-pn; }
@@ -347,7 +334,6 @@
 }
 /* ===== Calendario ===== */
 .cal-panel {
-    -fx-background-color: -c-pn;
     -fx-border-color: -c-acento;
     -fx-effect: dropshadow(gaussian, rgba(252,238,10,0.30), 14, 0.2, 0, 0);
 }
@@ -378,7 +364,7 @@
 }
 .cal-dia:hover { -fx-border-color: -c-acento; }
 .cal-hoy { -fx-border-color: -c-r; }
-.cal-sel { -fx-background-color: -c-y; -fx-text-fill: -c-yt; -fx-border-color: -c-y; -fx-font-weight: bold; }
+.cal-sel { -fx-border-color: -c-y;  }
 .cal-dia:disabled { -fx-opacity: 0.25; }
 /* ===== Reproductor ===== */
 .reproductor {
@@ -389,7 +375,7 @@
 .linea-progreso { -fx-cursor: hand; }
 .linea-progreso-pista { -fx-background-color: -c-ln; }
 .linea-progreso-relleno { -fx-background-color: -c-y; }
-.tiempo { -fx-text-fill: -c-mt; -fx-font-size: 12px; }
+.tiempo { -fx-font-size: 12px; }
 .boton-musica {
     -fx-background-color: transparent;
     -fx-border-color: -c-ln;
@@ -454,24 +440,17 @@
 }
 /* ===== Menus emergentes (temas y columnas) ===== */
 .context-menu {
-    -fx-background-color: -c-pn;
-    -fx-background-radius: 0;
     -fx-border-color: -c-acento;
-    -fx-border-width: 1;
     -fx-padding: 4 0 4 0;
 }
 .context-menu .menu-item {
-    -fx-background-color: transparent;
     -fx-background-radius: 0;
     -fx-padding: 6 18 6 12;
 }
 .context-menu .menu-item .label {
-    -fx-text-fill: -c-tx;
     -fx-font-weight: bold;
 }
-.context-menu .menu-item:focused { -fx-background-color: -c-y; }
-.context-menu .menu-item:focused .label { -fx-text-fill: -c-yt; }
-.context-menu .menu-item:disabled .label { -fx-text-fill: -c-mt; }
+
 .context-menu .separator .line { -fx-border-color: -c-ln; -fx-border-width: 1 0 0 0; }
 /* Globo del comentario (siempre oscuro: la ventana del globo no hereda las variables de tema) */
 .tooltip {
@@ -508,6 +487,5 @@
 .dialog-pane .header-panel .label { -fx-wrap-text: true; }
 .context-menu .menu-item { -fx-padding: 6px 12px; }
 .context-menu .menu-item:disabled .label { -fx-opacity: 0.8; }
-.combo-box-popup .list-cell:filled:selected,
-.combo-box-popup .list-cell:filled:hover { -fx-background-color: -c-y; -fx-text-fill: -c-yt; }
+
 .table-view .column-header .label { -fx-text-overrun: ellipsis; }

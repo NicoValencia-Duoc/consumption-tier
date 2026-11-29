@@ -5,6 +5,7 @@ import consumption.model.Formato;
 import consumption.model.Juego;
 
 import javafx.scene.control.TextField;
+
 import java.util.List;
 
 public class FormularioJuego extends FormularioItem<Juego> {
@@ -22,11 +23,11 @@ public class FormularioJuego extends FormularioItem<Juego> {
     @Override protected boolean avanceAutomaticoAlTerminar() { return false; }
 
     @Override protected void agregarCamposPropios() {
-        agregarFila("PLATAFORMA", plataforma);
+        agregarFilaBorrador("PLATAFORMA", plataforma, "PLATAFORMA#T0");
         agregarCampoGenero(genero);
-        agregarFila("DESARROLLADOR", desarrollador);
-        agregarFila("AÑO", anio);
-        agregarFila("HORAS JUGADAS", horas);
+        agregarFilaBorrador("DESARROLLADOR", desarrollador, "DESARROLLADOR#T0");
+        agregarFilaBorrador("AÑO", anio, "AÑO#T0");
+        agregarFilaBorrador("HORAS JUGADAS", horas, "HORAS JUGADAS#T0");
         normalizarDecimal(horas);
     }
 

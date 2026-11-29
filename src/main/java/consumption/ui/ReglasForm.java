@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -22,6 +23,24 @@ public final class ReglasForm {
     private static final DateTimeFormatter MOSTRAR = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
     private ReglasForm() {
+    }
+
+    static int leerEntero(String texto) {
+        return Integer.parseInt(texto.trim());
+    }
+
+    static double leerDecimal(String texto) {
+        return Double.parseDouble(texto.trim().replace(',', '.'));
+    }
+
+    static String normalizarDecimal(String texto) {
+        String limpio = texto.trim();
+        leerDecimal(limpio);
+        return limpio.replace('.', ',');
+    }
+
+    static boolean fechasInvertidas(LocalDate inicio, LocalDate termino) {
+        return inicio != null && termino != null && termino.isBefore(inicio);
     }
 
     public static LocalDate leerFecha(String texto) {
@@ -77,6 +96,6 @@ public final class ReglasForm {
 
     private static String sinTildes(String texto) {
         String t = (texto == null) ? "" : texto;
-        return Normalizer.normalize(t, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase();
+        return Normalizer.normalize(t, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.Locale;
 
 public final class ReglasInicio {
 
@@ -13,7 +14,7 @@ public final class ReglasInicio {
     public static String normalizar(String texto) {
         if (texto == null) return "";
         String sinMarcas = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return sinMarcas.toLowerCase().trim();
+        return sinMarcas.toLowerCase(Locale.ROOT).trim();
     }
 
     public static boolean coincideBusqueda(ItemConsumption item, String consulta) {
