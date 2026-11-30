@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class PaginaTabla<T extends ItemConsumption> extends VBox {
 
@@ -68,6 +69,11 @@ public class PaginaTabla<T extends ItemConsumption> extends VBox {
     }
 
     public PaginaTabla(String nombreTipo, List<T> items, Preferencias preferencias, BibliotecaGeneros biblioteca) {
+        this(nombreTipo, items, preferencias, biblioteca, LocalDate::now);
+    }
+
+    PaginaTabla(String nombreTipo, List<T> items, Preferencias preferencias, BibliotecaGeneros biblioteca,
+                Supplier<LocalDate> fechaActividad) {
         this.nombreTipo = nombreTipo;
         this.preferencias = preferencias;
         this.recordado = preferencias.estadoTabla(nombreTipo);
@@ -100,7 +106,7 @@ public class PaginaTabla<T extends ItemConsumption> extends VBox {
         Terminal.corchetes(mas);
         seleccion = new SeleccionTabla<>(tabla, filtrada, acciones, this::reaplicarFiltros);
 
-        celdas = new CeldasTabla<>(preferencias, seleccion);
+        celdas = new CeldasTabla<>(preferencias, seleccion, fechaActividad);
 
         filtro = new FiltroTabla<>(nombreTipo, items, preferencias, recordado, biblioteca, filtrada,
                 () -> restaurando, seleccion::restringirAVisibles);
@@ -111,6 +117,7 @@ public class PaginaTabla<T extends ItemConsumption> extends VBox {
         tabla.getColumns().add(colNumero);
         tabla.getColumns().add(columna(ID_FAVORITO, "★", i -> i.isFavorito() ? "★" : ""));
         TableColumn<T, Object> columnaTitulo = columna(ID_TITULO, "TITULO", ItemConsumption::getTitulo);
+        columnaTitulo.setCellFactory(col -> celdas.titulo());
         columnaTitulo.setMinWidth(180);
         columnaTitulo.setPrefWidth(230);
         tabla.getColumns().add(columnaTitulo);
@@ -187,6 +194,14 @@ public class PaginaTabla<T extends ItemConsumption> extends VBox {
         c.setCellFactory(col -> celdas.miniatura());
         return c;
     }
+
+    void actualizarActividad() {
+        reaplicarFiltros();
+        tabla.sort();
+        tabla.refresh();
+        seleccion.actualizarSeleccion();
+    }
+
 
     private void reaplicarFiltros() {
         filtro.aplicarFiltros();

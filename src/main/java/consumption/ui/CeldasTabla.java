@@ -15,6 +15,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -22,9 +23,12 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 
 final class CeldasTabla<T extends ItemConsumption> {
 
@@ -33,8 +37,10 @@ final class CeldasTabla<T extends ItemConsumption> {
 
     private final Preferencias preferencias;
     private final SeleccionTabla<T> seleccion;
+    private final Supplier<LocalDate> fechaActividad;
 
-    CeldasTabla(Preferencias preferencias, SeleccionTabla<T> seleccion) {
+    CeldasTabla(Preferencias preferencias, SeleccionTabla<T> seleccion, Supplier<LocalDate> fechaActividad) {
+        this.fechaActividad = fechaActividad;
         this.preferencias = preferencias;
         this.seleccion = seleccion;
     }
@@ -110,6 +116,58 @@ final class CeldasTabla<T extends ItemConsumption> {
             }
         };
     }
+
+    TableCell<T, Object> titulo() {
+        return new CeldaTitulo();
+    }
+
+    private class CeldaTitulo extends TableCell<T, Object> {
+        private final Label titulo = new Label();
+        private final Label alerta = new Label();
+        private final VBox caja = new VBox(titulo, alerta);
+
+        CeldaTitulo() {
+            titulo.getStyleClass().add("table-cell");
+            titulo.setStyle("-fx-padding: 0; -fx-text-fill: -c-tx;");
+            alerta.getStyleClass().addAll("dias-en-curso", "abandono-etiqueta");
+            alerta.setStyle("-fx-text-fill: -c-yl; -fx-padding: 0;");
+            caja.setAlignment(Pos.CENTER);
+            caja.setMouseTransparent(true);
+            caja.setMinWidth(0);
+            titulo.setMinWidth(0);
+            titulo.setMaxWidth(Double.MAX_VALUE);
+            titulo.setAlignment(Pos.CENTER);
+            caja.maxWidthProperty().bind(Bindings.createDoubleBinding(() -> Math.max(0,
+                    getWidth() - getInsets().getLeft() - getInsets().getRight()), widthProperty(), insetsProperty()));
+        }
+
+        @Override
+        protected void updateItem(Object valor, boolean vacio) {
+            super.updateItem(valor, vacio);
+            setStyle("");
+            setGraphic(null);
+            setContentDisplay(ContentDisplay.LEFT);
+            setTooltip(null);
+            setAccessibleHelp(null);
+            setText(vacio || valor == null ? null : valor.toString());
+            int indice = getIndex();
+            if (vacio || valor == null || getTableView() == null
+                    || indice < 0 || indice >= getTableView().getItems().size()) return;
+            T item = getTableView().getItems().get(indice);
+            AdvertenciaAbandono advertencia = AdvertenciaAbandono.de(item, fechaActividad.get());
+            if (advertencia == null) return;
+            titulo.setText("! " + valor);
+            alerta.setText(advertencia.texto());
+            setText(null);
+            setGraphic(caja);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setStyle("-fx-border-color: transparent transparent transparent -c-yl; "
+                    + "-fx-border-width: 0 0 0 2; -fx-padding: 0 4;");
+            setTooltip(TooltipoComentario.de(advertencia.conComentario(item.getComentario())));
+            setAccessibleHelp(advertencia.ayuda());
+        }
+    }
+
 
     TableCell<T, Object> texto() {
         return new TableCell<>() {

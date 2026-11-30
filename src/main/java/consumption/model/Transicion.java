@@ -85,6 +85,7 @@ public enum Transicion {
             }
         }
         item.validarCoherencia();
+        item.setFechaUltimoAvance(item.getEstado() == Estado.EN_PROGRESO ? hoy : null);
     }
 
     private static void comprobarInicio(ItemConsumption item, LocalDate hoy) {

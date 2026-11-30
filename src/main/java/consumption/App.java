@@ -175,7 +175,7 @@ public class App extends Application {
         Efectos.configurar(preferencias);
         Sonidos.instalar();
         javafx.scene.layout.StackPane raizArranque = ArranqueTerminal.preparar(
-                Efectos.capa(ventana), datosArranque, ventana::notificarIntegridadSiCambio);
+                Efectos.capa(ventana), datosArranque, ventana::finalizarArranque);
         javafx.geometry.Rectangle2D areaInicial = javafx.stage.Screen.getPrimary().getVisualBounds();
         scena = new Scene(raizArranque, areaInicial.getWidth(), areaInicial.getHeight());
         aplicarTema();

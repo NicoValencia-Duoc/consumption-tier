@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.AbandonoAutomatico;
 import consumption.data.EliminacionTransaccional;
 import consumption.data.Papelera;
 import consumption.data.Preferencias;
@@ -19,6 +20,7 @@ import consumption.model.TransicionPersistida;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -29,9 +31,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import javafx.stage.Window;
+import javafx.stage.Modality;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +69,12 @@ public class VentanaPrincipal extends VBox {
     private Runnable alCambiarEscala = () -> {};
     private final Timeline relojRacha = new Timeline(new KeyFrame(Duration.seconds(30), e -> verificarCambioDeDia()));
     private LocalDate fechaRachaMostrada;
+    private LocalDate fechaAdvertenciaMostrada;
+    private final CoordinadorAbandono abandono;
+    private final Deque<NotificacionAbandono> avisosAbandono = new ArrayDeque<>();
+    private boolean arranqueFinalizado;
+    private boolean cerrada;
+    private Alert dialogoAbandono;
     private final Supplier<LocalDate> fechaMetas;
     private int diasRachaMostrados;
     private Consumer<String> alCambiarTitulo = titulo -> {};
@@ -91,12 +103,14 @@ public class VentanaPrincipal extends VBox {
         this.fechaMetas = java.util.Objects.requireNonNull(fechaMetas);
         this.items = items;
         this.repositorio = repositorio;
+        this.abandono = new CoordinadorAbandono(fecha -> AbandonoAutomatico.evaluar(items, repositorio, fecha),
+                this::resultadoAbandono, ex -> errorPresentacionAbandono(ex, 0));
         this.preferencias = preferencias;
-        this.fabricaTablas = new FabricaTablas(items, repositorio, preferencias);
+        this.fabricaTablas = new FabricaTablas(items, repositorio, preferencias, fechaMetas);
         this.operacionesFormulario = new OperacionesFormulario(items, repositorio);
         this.operacionesRegistros = new OperacionesRegistros(items, repositorio, papelera);
         this.datos = new AccionesDatos(items, repositorio, papelera, aviso,
-                () -> getScene().getWindow(), this::hojas, () -> mostrar(pestanaActual));
+                () -> getScene().getWindow(), this::hojas, this::recuperacionCompletada);
         if (Numeracion.asignar(items)) repositorio.guardar(items);
         setSpacing(14);
         setPadding(new Insets(20, 28, 20, 28));
@@ -115,12 +129,58 @@ public class VentanaPrincipal extends VBox {
         pie.setMaxWidth(Double.MAX_VALUE);
         getChildren().addAll(cabecera, zona, pie);
 
+        aviso.alOcultarse(() -> Platform.runLater(this::presentarAvisoAbandono));
+        abandono.pulso(fechaMetas.get(), true);
         String inicial = preferencias.getUltimaPestana();
         cabecera.marcarActiva(inicial);
         mostrar(inicial);
         relojRacha.setCycleCount(Timeline.INDEFINITE);
         relojRacha.play();
     }
+
+    public void finalizarArranque() {
+        notificarIntegridadSiCambio();
+        arranqueFinalizado = true;
+        Platform.runLater(this::presentarAvisoAbandono);
+    }
+
+    private void encolarAvisoAbandono(NotificacionAbandono notificacion) {
+        if (notificacion == null || cerrada) return;
+        avisosAbandono.addLast(notificacion);
+        Platform.runLater(this::presentarAvisoAbandono);
+    }
+
+    private void presentarAvisoAbandono() {
+        if (cerrada || !arranqueFinalizado || avisosAbandono.isEmpty() || dialogoAbandono != null
+                || aviso.estaVisible() || !interaccionSegura()) return;
+        NotificacionAbandono notificacion = avisosAbandono.getFirst();
+        Alert alerta = new Alert(notificacion.tipo(), notificacion.texto(), ButtonType.OK);
+        alerta.setTitle(notificacion.titulo());
+        alerta.setHeaderText(null);
+        alerta.initOwner(getScene().getWindow());
+        alerta.initModality(Modality.WINDOW_MODAL);
+        alerta.getDialogPane().getStylesheets().setAll(hojas());
+        Terminal.dialogo(alerta, notificacion.titulo(), "boton-accion", null);
+        Terminal.fondoTematico(alerta);
+        alerta.setOnHidden(e -> {
+            dialogoAbandono = null;
+            Platform.runLater(this::presentarAvisoAbandono);
+        });
+        dialogoAbandono = alerta;
+        try {
+            alerta.show();
+            avisosAbandono.removeFirst();
+        } catch (RuntimeException ex) {
+            dialogoAbandono = null;
+            System.err.println("No se pudo mostrar el aviso de abandono: " + ex);
+        }
+    }
+
+    private void errorPresentacionAbandono(RuntimeException ex, int cantidad) {
+        System.err.println("Error al actualizar abandono: " + ex);
+        encolarAvisoAbandono(NotificacionAbandono.errorPresentacion(cantidad));
+    }
+
 
     public void notificarIntegridadSiCambio() {
         if (!repositorio.tieneRechazados()) return;
@@ -144,8 +204,9 @@ public class VentanaPrincipal extends VBox {
 
     private void abrirRechazados() {
         DialogoRechazados.mostrar(getScene().getWindow(), getScene().getStylesheets(),
-                repositorio, items, () -> mostrar(pestanaActual));
+                repositorio, items, this::recuperacionCompletada);
     }
+
 
     private void mostrar(String pestana) {
         pestanaActual = pestana;
@@ -166,6 +227,7 @@ public class VentanaPrincipal extends VBox {
             default -> paginaInicio();
         };
         contenido.getChildren().setAll(pagina);
+        fechaAdvertenciaMostrada = fechaMetas.get();
         actualizarContadores();
         actualizarRacha();
         actualizarTitulo();
@@ -188,14 +250,72 @@ public class VentanaPrincipal extends VBox {
     }
 
     private void verificarCambioDeDia() {
+        LocalDate fecha = fechaMetas.get();
+        boolean seguro = interaccionSegura();
+        abandono.pulso(fecha, seguro);
+        if (seguro && !fecha.equals(fechaAdvertenciaMostrada)) actualizarAdvertencias(fecha);
         if (contenido.getChildren().getFirst() instanceof PaginaInicio inicio) {
             actualizarMetas(inicio);
         }
+        presentarAvisoAbandono();
         if (!LocalDate.now().equals(fechaRachaMostrada)) {
             actualizarRacha();
             actualizarTitulo();
         }
     }
+
+    private void actualizarAdvertencias(LocalDate fecha) {
+        if (contenido.getChildren().getFirst() instanceof PaginaInicio inicio) inicio.actualizarActividad();
+        else if (contenido.getChildren().getFirst() instanceof PaginaTabla<?> tabla) tabla.actualizarActividad();
+        fechaAdvertenciaMostrada = fecha;
+    }
+
+    private boolean interaccionSegura() {
+        if (getScene() == null || getScene().getWindow() == null || !getScene().getWindow().isShowing()
+                || Platform.isNestedLoopRunning() || aviso.tieneDeshacerPendiente()) return false;
+        if (Window.getWindows().stream().anyMatch(w -> w != getScene().getWindow() && w.isShowing()))
+            return false;
+        return !(contenido.getChildren().getFirst() instanceof PaginaDetalle detalle)
+                || !detalle.tieneCambiosPendientes();
+    }
+
+    private void recuperacionCompletada() {
+        abandono.solicitar();
+        mostrar(pestanaActual);
+        Platform.runLater(() -> abandono.pulso(fechaMetas.get(), interaccionSegura()));
+    }
+
+    private void resultadoAbandono(AbandonoAutomatico.Resultado resultado) {
+        if (!resultado.anomalias().isEmpty())
+            System.err.println("Fechas de actividad incompatibles: " + resultado.anomalias());
+        if (resultado.error() != null)
+            System.err.println("Error de abandono automatico: " + resultado.error()
+                    + "; recuperacion incierta: " + resultado.recuperacionIncierta());
+        if (resultado.confirmados().isEmpty() || contenido.getChildren().isEmpty()) {
+            encolarAvisoAbandono(NotificacionAbandono.de(resultado));
+            return;
+        }
+        try {
+            refrescarAbandonos(resultado);
+            encolarAvisoAbandono(NotificacionAbandono.de(resultado));
+        } catch (RuntimeException ex) {
+            errorPresentacionAbandono(ex, resultado.confirmados().size());
+        }
+    }
+
+    private void refrescarAbandonos(AbandonoAutomatico.Resultado resultado) {
+        Node pagina = contenido.getChildren().getFirst();
+        if (pagina instanceof PaginaInicio inicio) inicio.actualizarActividad();
+        else if (pagina instanceof PaginaTabla<?> tabla) tabla.actualizarActividad();
+        else if (pagina instanceof PaginaDetalle detalle) {
+            if (resultado.confirmados().contains(detalle.registro())) verDetalle(detalle.registro());
+        } else mostrar(pestanaActual);
+        fechaAdvertenciaMostrada = fechaMetas.get();
+        actualizarContadores();
+        actualizarRacha();
+        actualizarTitulo();
+    }
+
 
     private void actualizarContadores() {
         Map<String, Integer> cantidades = new LinkedHashMap<>();
@@ -320,7 +440,8 @@ public class VentanaPrincipal extends VBox {
     }
 
     private PaginaInicio paginaInicio() {
-        PaginaInicio inicio = new PaginaInicio(items, this::verDetalle, this::agregarDeTipo, preferencias.isTarjetasCompactas(), repositorio.usaGeneros());
+        PaginaInicio inicio = new PaginaInicio(items, this::verDetalle, this::agregarDeTipo,
+                preferencias.isTarjetasCompactas(), repositorio.usaGeneros(), fechaMetas);
         inicio.configurarMetas(this::abrirMetas, this::abrirRuleta,
                 repositorio.consultarMetas(fechaMetas.get(), items));
         inicio.setAlEditar(item -> editarCon(formularioPara(item), item));
@@ -476,7 +597,7 @@ public class VentanaPrincipal extends VBox {
                         return;
                     }
                     try {
-                        mostrar(pestanaActual);
+                        recuperacionCompletada();
                         aviso.mostrar(ReglasAcciones.textoRestaurado(lote.size()));
                     } catch (RuntimeException ex) {
                         avisar(Alert.AlertType.WARNING,
@@ -544,6 +665,10 @@ public class VentanaPrincipal extends VBox {
     }
 
     public void alCerrar() {
+        cerrada = true;
+        avisosAbandono.clear();
+        if (dialogoAbandono != null) dialogoAbandono.close();
+        abandono.cerrar();
         relojRacha.stop();
         aviso.confirmarPendiente();
     }

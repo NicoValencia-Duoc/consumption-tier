@@ -47,6 +47,11 @@ final class EscrituraRepositorioJson {
                 (temporal, destino) -> {}, EscrituraRepositorioJson::moverAtomico);
     }
 
+    static void guardarAbandonos(Path archivo, byte[] bytes, byte[] instantanea) {
+        guardarEstricto(archivo, bytes, instantanea, "datos-abandono-", "No se guardaron los abandonos.",
+                (temporal, destino) -> {}, EscrituraRepositorioJson::moverAtomico);
+    }
+
     static void guardarMetas(Path archivo, byte[] bytes, byte[] instantanea) {
         guardarMetas(archivo, bytes, instantanea, (temporal, destino) -> {}, EscrituraRepositorioJson::moverAtomico);
     }

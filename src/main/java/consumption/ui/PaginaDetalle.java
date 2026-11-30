@@ -42,9 +42,23 @@ import java.util.function.Consumer;
 
 public class PaginaDetalle extends VBox{
 
+    private final ItemConsumption registro;
+    private final TextArea comentario;
+    private DeslizadorAvance controlAvance;
+
+    ItemConsumption registro() {
+        return registro;
+    }
+
+    boolean tieneCambiosPendientes() {
+        return !comentario.getText().equals(registro.getComentario())
+                || (controlAvance != null && controlAvance.getValor() != registro.getPorcentaje());
+    }
+
     public PaginaDetalle(ItemConsumption item, Runnable alGuardar, Runnable alVolver,
                          Consumer<Transicion> alCambiarEstado, Runnable alEditar){
 
+        registro = item;
         setSpacing(12);
         Label titulo = new Label("> " + item.getTitulo());
         titulo.getStyleClass().add("titulo-detalle");
@@ -78,10 +92,9 @@ public class PaginaDetalle extends VBox{
 
         String conQuien = item.getConQuien();
         Label tituloComentario = new Label(conQuien.isEmpty()
-                ? "COMENTARIO.LOG" : "COMENTARIO.LOG · CON " + conQuien.toUpperCase(Locale.ROOT));
-        tituloComentario.getStyleClass().add("subtitulo");
+                ? "COMENTARIO.LOG" : "COMENTARIO.LOG · CON " + conQuien.toUpperCase(Locale.ROOT));        tituloComentario.getStyleClass().add("subtitulo");
 
-        TextArea comentario = new TextArea(item.getComentario());
+        comentario = new TextArea(item.getComentario());
         comentario.setWrapText(true);
         comentario.setPromptText("Escribe lo que te parecio...");
         comentario.setPrefRowCount(6);
@@ -200,23 +213,31 @@ public class PaginaDetalle extends VBox{
             etiquetaAvance.getStyleClass().add("subtitulo");
 
             DeslizadorAvance avance = new DeslizadorAvance(item.getPorcentajeMaximo() > 100);
+            controlAvance = avance;
             avance.setValor(item.getPorcentaje());
+
 
             Label avisoAvance = new Label();
             avisoAvance.getStyleClass().add("valor-criterio");
             avance.valorProperty().addListener((obs, antes, ahora) -> avisoAvance.setText(""));
             avance.setAlConfirmar(() -> {
                 double porcentajeAnterior = item.getPorcentaje();
+                LocalDate actividadAnterior = item.getFechaUltimoAvance();
                 try {
                     item.setPorcentaje(avance.getValor());
+                    if (item.getEstado() == Estado.EN_PROGRESO && item.getPorcentaje() != porcentajeAnterior) {
+                        item.setFechaUltimoAvance(LocalDate.now());
+                    }
                     alGuardar.run();
                     avisoAvance.setText("AVANCE GUARDADO");
                 } catch (IllegalArgumentException ex) {
                     item.setPorcentaje(porcentajeAnterior);
+                    item.setFechaUltimoAvance(actividadAnterior);
                     avance.setValor(porcentajeAnterior);
                     avisoAvance.setText(ex.getMessage());
                 } catch (RuntimeException ex) {
                     item.setPorcentaje(porcentajeAnterior);
+                    item.setFechaUltimoAvance(actividadAnterior);
                     avance.setValor(porcentajeAnterior);
                     avisoAvance.setText("NO SE PUDO GUARDAR AVANCE");
                 }

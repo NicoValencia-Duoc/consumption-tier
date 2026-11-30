@@ -1,12 +1,14 @@
 package consumption.ui;
 
 import consumption.data.RepositorioJson;
+import consumption.model.Estado;
 import consumption.model.ItemConsumption;
 import consumption.model.Juego;
 import consumption.model.Libro;
 import consumption.model.Numeracion;
 import consumption.model.Serie;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -60,6 +62,16 @@ final class OperacionesFormulario {
             return false;
         }
 
+        LocalDate actividadAnterior = nuevo.getFechaUltimoAvance();
+        if (nuevo.getEstado() != Estado.EN_PROGRESO) {
+            nuevo.setFechaUltimoAvance(null);
+        } else if (anterior == null || anterior.getEstado() != Estado.EN_PROGRESO
+                || anterior.getPorcentaje() != nuevo.getPorcentaje()) {
+            nuevo.setFechaUltimoAvance(LocalDate.now());
+        } else {
+            nuevo.setFechaUltimoAvance(anterior.getFechaUltimoAvance());
+        }
+
         if (anterior == null) {
             nuevo.setNumero(Numeracion.siguiente(items));
             items.add(nuevo);
@@ -70,6 +82,7 @@ final class OperacionesFormulario {
         try {
             repositorio.guardar(items);
         } catch (RuntimeException ex) {
+            nuevo.setFechaUltimoAvance(actividadAnterior);
             if (anterior == null) {
                 items.remove(nuevo);
             } else {

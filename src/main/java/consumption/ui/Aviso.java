@@ -54,6 +54,18 @@ public class Aviso extends StackPane {
         presentar(mensaje, ESPERA_DESHACER, alDeshacer, alConfirmar);
     }
 
+    boolean estaVisible() { return caja.isVisible(); }
+
+    void alOcultarse(Runnable accion) {
+        caja.visibleProperty().addListener((obs, antes, visible) -> {
+            if (!visible) accion.run();
+        });
+    }
+
+    boolean tieneDeshacerPendiente() {
+        return alDeshacer != null || alConfirmar != null;
+    }
+
     public void confirmarPendiente() {
         Runnable accion = alConfirmar;
         alConfirmar = null;

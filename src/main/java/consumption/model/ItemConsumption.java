@@ -21,6 +21,7 @@ public abstract class ItemConsumption {
     private Estado estado;
     private double porcentaje;
     private LocalDate fechaInicio;
+    private LocalDate fechaUltimoAvance;
     private LocalDate fechaTermino;
     private LocalDate fechaPrimeraFinalizacion;
     private List<LocalDate> fechasTermino;
@@ -46,18 +47,20 @@ public abstract class ItemConsumption {
     public record EstadoAnterior(Estado estado, double porcentaje, LocalDate inicio,
                                  LocalDate termino, boolean sinInicio, boolean sinTermino,
                                  Integer consumos, int repeticiones, LocalDate primeraFinalizacion,
-                                 List<LocalDate> fechasTermino) {}
+                                 List<LocalDate> fechasTermino, LocalDate ultimoAvance) {}
 
     public EstadoAnterior capturarEstado() {
         return new EstadoAnterior(estado, porcentaje, fechaInicio, fechaTermino,
                 sinFechaInicio, sinFechaTermino, vecesConsumido, vecesRepetido, fechaPrimeraFinalizacion,
-                fechasTermino == null ? null : new ArrayList<>(fechasTermino));
+                fechasTermino == null ? null : new ArrayList<>(fechasTermino), fechaUltimoAvance);
     }
+
 
     public void restaurarEstado(EstadoAnterior anterior) {
         this.estado = anterior.estado();
         this.porcentaje = anterior.porcentaje();
         this.fechaInicio = anterior.inicio();
+        this.fechaUltimoAvance = anterior.ultimoAvance();
         this.fechaTermino = anterior.termino();
         this.sinFechaInicio = anterior.sinInicio();
         this.sinFechaTermino = anterior.sinTermino();
@@ -123,6 +126,15 @@ public abstract class ItemConsumption {
     }
     public LocalDate getFechaInicio() {
         return fechaInicio;
+    }
+    public LocalDate getFechaUltimoAvance() {
+        return fechaUltimoAvance;
+    }
+    public LocalDate getFechaReferenciaAvance() {
+        return fechaUltimoAvance != null ? fechaUltimoAvance : fechaInicio;
+    }
+    public void setFechaUltimoAvance(LocalDate fecha) {
+        this.fechaUltimoAvance = fecha;
     }
     public LocalDate getFechaPrimeraFinalizacion() {
         if (fechaPrimeraFinalizacion != null) return fechaPrimeraFinalizacion;

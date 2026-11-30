@@ -487,7 +487,40 @@ public class RepositorioJson {
         BarreraEscritura.escritura(() -> guardarInterno(items));
     }
 
+    void exigirEvaluacionSegura() {
+        if (!cargaCompletada || tieneRechazados() || metas.motivo() != null)
+            throw new IllegalStateException("Biblioteca no fiable para abandono automatico.");
+        try {
+            DiarioZipImagenes.exigirSinPendiente();
+            if (DiarioRestauracion.enTransaccion())
+                throw new IllegalStateException("Recuperacion en curso.");
+            if (!instantaneaVigente())
+                throw new IllegalStateException("Los datos cambiaron. Recarga antes de evaluar.");
+        } catch (IOException ex) {
+            throw new IllegalStateException("No se pudo verificar la biblioteca.", ex);
+        }
+    }
+
+    boolean instantaneaVigente() throws IOException {
+        return Arrays.equals(instantanea, Files.exists(ARCHIVO) ? Files.readAllBytes(ARCHIVO) : null);
+    }
+
+    void bloquearCargaAutomatica() {
+        cargaCompletada = false;
+    }
+
+    void guardarAbandonos(List<ItemConsumption> items) {
+        BarreraEscritura.escritura(() -> {
+            exigirEvaluacionSegura();
+            guardarInterno(items, true);
+        });
+    }
+
     private void guardarInterno(List<ItemConsumption> items) {
+        guardarInterno(items, false);
+    }
+
+    private void guardarInterno(List<ItemConsumption> items, boolean abandonoAutomatico) {
         if (!cargaCompletada) {
             throw new IllegalStateException(
                     "Primero debe completarse la carga antes de guardar.");
@@ -526,8 +559,17 @@ public class RepositorioJson {
                 instantanea = bytes;
             } else {
                 String texto = gson.toJson(datos);
-                EscrituraRepositorioJson.guardarLegado(ARCHIVO, texto);
-                instantanea = texto.getBytes(StandardCharsets.UTF_8);
+                byte[] bytes;
+                if (abandonoAutomatico) {
+                    var codificado = StandardCharsets.UTF_8.newEncoder().encode(java.nio.CharBuffer.wrap(texto));
+                    bytes = new byte[codificado.remaining()];
+                    codificado.get(bytes);
+                    EscrituraRepositorioJson.guardarAbandonos(ARCHIVO, bytes, instantanea);
+                } else {
+                    EscrituraRepositorioJson.guardarLegado(ARCHIVO, texto);
+                    bytes = texto.getBytes(StandardCharsets.UTF_8);
+                }
+                instantanea = bytes;
             }
         } catch (IOException ex) { throw new IllegalStateException("No se pudo conservar metas mensuales.", ex); }
     }

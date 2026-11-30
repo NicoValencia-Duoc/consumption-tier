@@ -21,6 +21,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -30,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class PaginaInicio extends VBox {
 
@@ -37,6 +39,7 @@ public class PaginaInicio extends VBox {
             {"TODO", "JUEGOS", "LIBROS", "PELICULAS", "SERIES", "FAVORITOS", "PENDIENTES"};
 
     private final boolean tarjetasCompactas;
+    private final Supplier<LocalDate> fechaActividad;
     private final List<ItemConsumption> items;
     private final Consumer<ItemConsumption> alAbrir;
     private final TilePane galeria = new TilePane(14, 14);
@@ -70,6 +73,13 @@ public class PaginaInicio extends VBox {
 
     public PaginaInicio(List<ItemConsumption> items, Consumer<ItemConsumption> alAbrir,
                         Consumer<String> alAgregarTipo, boolean tarjetasCompactas, boolean modoGeneros) {
+        this(items, alAbrir, alAgregarTipo, tarjetasCompactas, modoGeneros, LocalDate::now);
+    }
+
+    PaginaInicio(List<ItemConsumption> items, Consumer<ItemConsumption> alAbrir,
+                 Consumer<String> alAgregarTipo, boolean tarjetasCompactas, boolean modoGeneros,
+                 Supplier<LocalDate> fechaActividad) {
+        this.fechaActividad = fechaActividad;
         this.modoGeneros = modoGeneros;
         this.items = items;
         this.tarjetasCompactas = tarjetasCompactas;
@@ -231,6 +241,10 @@ public class PaginaInicio extends VBox {
         fila.getChildren().addAll(espacio, ordenar, orden);
         return fila;
     }
+    void actualizarActividad() {
+        actualizar();
+    }
+
     private void actualizar() {
         for (Button b : botonesFiltro) {
             b.getStyleClass().remove("filtro-activo");
@@ -257,9 +271,10 @@ public class PaginaInicio extends VBox {
                 actuales.put(item, tarjeta);
         }
         List<TarjetaItem> tarjetas = new ArrayList<>(visibles.size());
+        LocalDate fecha = fechaActividad.get();
         for (ItemConsumption i : visibles) {
             TarjetaItem anterior = actuales.remove(i);
-            var contenido = TarjetaItem.contenidoDe(i, tarjetasCompactas);
+            var contenido = TarjetaItem.contenidoDe(i, tarjetasCompactas, fecha);
             tarjetas.add(anterior != null && anterior.coincide(contenido) ? anterior : crearTarjeta(i, contenido));
         }
         if (!galeria.getChildren().equals(tarjetas)) galeria.getChildren().setAll(tarjetas);
