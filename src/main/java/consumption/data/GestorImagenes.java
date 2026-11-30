@@ -179,7 +179,7 @@ public class GestorImagenes {
         }
     }
 
-    private static String nombreIcono(String tipo) {
+    static String nombreIcono(String tipo) {
         return switch (tipo) {
             case "JUEGOS" -> "juego.png";
             case "LIBROS" -> "libro.png";

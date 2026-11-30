@@ -1,6 +1,6 @@
 package consumption.ui;
 
-
+import consumption.data.ExportadorFichaPng;
 import consumption.data.GestorImagenes;
 import consumption.model.Estado;
 import consumption.model.Formato;
@@ -11,10 +11,17 @@ import consumption.model.ReglasTermino;
 import consumption.model.Transicion;
 
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
@@ -22,8 +29,13 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
+import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -107,17 +119,31 @@ public class PaginaDetalle extends VBox{
         editar.getStyleClass().add("a2-button");
         editar.getStyleClass().add("pestana");
         editar.setOnAction(e -> alEditar.run());
-        Button copiar = Terminal.corchetes(new Button("COPIAR FICHA"));
-        copiar.getStyleClass().add("a2-button");
-        copiar.getStyleClass().add("pestana");
+        Button compartir = Terminal.corchetes(new Button("COMPARTIR FICHA ▾"));
+        compartir.getStyleClass().addAll("a2-button", "pestana");
+        MenuItem copiar = new MenuItem("COPIAR TEXTO");
         copiar.setOnAction(e -> {
+            if (compartir.isDisabled()) return;
             ClipboardContent portapapeles = new ClipboardContent();
             portapapeles.putString(textoParaCopiar(item));
             boolean correcto = Clipboard.getSystemClipboard().setContent(portapapeles);
+            aviso.setTooltip(null);
             aviso.setText(correcto ? "FICHA COPIADA" : "NO SE PUDO COPIAR");
         });
-        HBox botones = new HBox(10, volver, editar, guardar, copiar, contador, aviso);
+        MenuItem exportar = new MenuItem("EXPORTAR PNG");
+        exportar.setOnAction(e -> exportarFicha(item, compartir, aviso));
+        ContextMenu menuCompartir = new ContextMenu(copiar, exportar);
+        compartir.setContextMenu(menuCompartir);
+        compartir.setOnAction(e -> {
+            if (menuCompartir.isShowing()) menuCompartir.hide();
+            else menuCompartir.show(compartir, Side.BOTTOM, 0, 4);
+        });
+        sceneProperty().addListener((obs, antes, ahora) -> {
+            if (ahora == null) menuCompartir.hide();
+        });
+        HBox botones = new HBox(10, volver, editar, guardar, compartir, contador, aviso);
         botones.setAlignment(Pos.CENTER_LEFT);
+
 
         ImageView portada = new ImageView();
         Image imagen = GestorImagenes.imagenDe(item, 220, 300);
@@ -206,11 +232,60 @@ public class PaginaDetalle extends VBox{
         }
         datos.getChildren().addAll(filaNota, Terminal.panel("CRITERIOS", criterios));
         HBox cabeza = new HBox(24, portada, datos);
-        getChildren().addAll(
+        VBox cuerpo = new VBox(12,
                 Terminal.panel("FICHA " + Numeracion.etiqueta(item.getNumero()).replace("#", ""), cabeza),
-                Terminal.panel(tituloComentario.getText(), comentario),
-                botones);
+                Terminal.panel(tituloComentario.getText(), comentario));
+        cuerpo.setMinHeight(Region.USE_PREF_SIZE);
+        ScrollPane desplazamiento = new ScrollPane(cuerpo);
+        desplazamiento.setFitToWidth(true);
+        desplazamiento.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        desplazamiento.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        desplazamiento.setMinHeight(0);
+        desplazamiento.setMaxHeight(Region.USE_PREF_SIZE);
+        desplazamiento.setStyle("-fx-padding: 0; -fx-border-width: 0;");
+        setMinHeight(0);
+        getChildren().addAll(desplazamiento, botones);
     }
+
+    private void exportarFicha(ItemConsumption item, Button compartir, Label aviso) {
+        if (compartir.isDisabled() || getScene() == null) return;
+        Window propietaria = getScene().getWindow();
+        if (propietaria == null || !propietaria.isShowing()) return;
+        compartir.setDisable(true);
+        try {
+            FileChooser selector = new FileChooser();
+            selector.setTitle("Exportar ficha PNG");
+            selector.setInitialFileName(ExportadorFichaPng.nombreSugerido(item.getTitulo()));
+            selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imagen PNG (*.png)", "*.png"));
+            File archivo = selector.showSaveDialog(propietaria);
+            if (archivo == null || !fichaActiva(propietaria)) return;
+            var destino = ExportadorFichaPng.preparar(archivo.toPath());
+            if (destino.existe()) {
+                Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                        "Reemplazar " + destino.archivo().getFileName() + "?", ButtonType.OK, ButtonType.CANCEL);
+                confirmar.setTitle("REEMPLAZAR PNG");
+                confirmar.setHeaderText("REEMPLAZAR PNG");
+                confirmar.initOwner(propietaria);
+                confirmar.getDialogPane().getStylesheets().setAll(getScene().getStylesheets());
+                Terminal.dialogo(confirmar, "REEMPLAZAR PNG", "boton-accion", "REEMPLAZAR");
+                if (confirmar.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) return;
+            }
+            if (!fichaActiva(propietaria)) return;
+            ExportadorFichaPng.exportar(item, destino, destino.existe());
+            aviso.setTooltip(null);
+            aviso.setText("TARJETA EXPORTADA");
+        } catch (IOException | RuntimeException ex) {
+            aviso.setText("NO SE PUDO EXPORTAR");
+            aviso.setTooltip(new Tooltip(ex.getMessage() == null ? "Error de exportacion PNG" : ex.getMessage()));
+        } finally {
+            compartir.setDisable(false);
+        }
+    }
+
+    private boolean fichaActiva(Window propietaria) {
+        return getScene() != null && getScene().getWindow() == propietaria && propietaria.isShowing();
+    }
+
 
     private static String textoParaCopiar(ItemConsumption item) {
         StringBuilder texto = new StringBuilder();
