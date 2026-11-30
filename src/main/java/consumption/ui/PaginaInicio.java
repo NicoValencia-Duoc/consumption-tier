@@ -98,7 +98,8 @@ public class PaginaInicio extends VBox {
         actualizar();
     }
 
-    void configurarMetas(Runnable abrir, consumption.model.MetasMensuales.Resultado resultado) {
+    void configurarMetas(Runnable abrir, Runnable abrirRuleta,
+                         consumption.model.MetasMensuales.Resultado resultado) {
         Region espacio = new Region();
         HBox.setHgrow(espacio, Priority.ALWAYS);
         botonMetas = Terminal.corchetes(new Button("METAS MES"));
@@ -108,7 +109,8 @@ public class PaginaInicio extends VBox {
         Button decide = Terminal.corchetes(new Button("THE MAW DECIDE"));
         decide.setId("maw-decide");
         decide.getStyleClass().addAll("pestana", "a2-button");
-        decide.setAccessibleHelp("Función aún no disponible");
+        decide.setAccessibleHelp("Seleccionar un pendiente y empezar su consumo");
+        decide.setOnAction(e -> abrirRuleta.run());
         encabezado.setAlignment(Pos.CENTER_LEFT);
         encabezado.getChildren().addAll(espacio, botonMetas, decide);
         franjaMetas = new FranjaMetas();

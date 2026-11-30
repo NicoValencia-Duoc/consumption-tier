@@ -141,7 +141,6 @@ public final class RecuperacionDatos {
         exigirConfirmacionMetas(original, confirmarPerdidaMetas);
         Files.createDirectories(Rutas.BASE);
 
-
         Path copiaEmergencia = null;
         if (Files.exists(Rutas.DATOS)) {
             String marca = FECHA.format(LocalDateTime.now());

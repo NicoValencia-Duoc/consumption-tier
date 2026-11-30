@@ -12,7 +12,6 @@ import consumption.model.Serie;
 import consumption.model.TagGenero;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;

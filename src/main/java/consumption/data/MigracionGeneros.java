@@ -57,7 +57,6 @@ public final class MigracionGeneros {
         return destino.has(FormatoMetasMensuales.CLAVE) ? FormatoMetasMensuales.serializar(destino) : GSON.toJson(destino).getBytes(StandardCharsets.UTF_8);
     }
 
-
     public static Path aplicar(Plan plan) {
         Rutas.exigirGenerosHabilitados();
         Path[] respaldo = new Path[1];

@@ -321,7 +321,8 @@ public class VentanaPrincipal extends VBox {
 
     private PaginaInicio paginaInicio() {
         PaginaInicio inicio = new PaginaInicio(items, this::verDetalle, this::agregarDeTipo, preferencias.isTarjetasCompactas(), repositorio.usaGeneros());
-        inicio.configurarMetas(this::abrirMetas, repositorio.consultarMetas(fechaMetas.get(), items));
+        inicio.configurarMetas(this::abrirMetas, this::abrirRuleta,
+                repositorio.consultarMetas(fechaMetas.get(), items));
         inicio.setAlEditar(item -> editarCon(formularioPara(item), item));
         inicio.setAlFavorito(this::alternarFavorito);
         inicio.setAlEliminar(this::eliminarLote);
@@ -338,6 +339,33 @@ public class VentanaPrincipal extends VBox {
                 (mes, cantidades) -> repositorio.guardarMetas(mes, cantidades, fechaMetas.get()));
         if (contenido.getChildren().getFirst() instanceof PaginaInicio inicio) actualizarMetas(inicio);
     }
+
+    private void abrirRuleta() {
+        DialogoRuleta.mostrar(hojas(), items,
+                        () -> repositorio.consultarMetas(fechaMetas.get(), items), this::empezarDesdeRuleta)
+                .ifPresent(this::verDetalle);
+        if (contenido.getChildren().getFirst() instanceof PaginaInicio inicio) {
+            Node boton = inicio.lookup("#maw-decide");
+            if (boton != null) boton.requestFocus();
+        }
+    }
+
+    private void empezarDesdeRuleta(ItemConsumption item) {
+        persistirTransicion(item, Transicion.EMPEZAR, fechaMetas.get());
+        try {
+            mostrar(pestanaActual);
+            aviso.mostrar(ReglasAcciones.textoAviso(Transicion.EMPEZAR));
+        } catch (RuntimeException ex) {
+            avisar(Alert.AlertType.WARNING,
+                    "El cambio de estado se guardo correctamente, pero no se pudo "
+                            + "completar la actualizacion de pantalla: " + ex.getMessage());
+        }
+    }
+
+    private void persistirTransicion(ItemConsumption item, Transicion transicion, LocalDate fecha) {
+        TransicionPersistida.ejecutar(item, transicion, fecha, () -> repositorio.guardar(items));
+    }
+
 
     private void verDetalle(ItemConsumption item) {
         cabecera.marcarActiva("DETALLE");
@@ -464,8 +492,7 @@ public class VentanaPrincipal extends VBox {
                                boolean desdeDetalle) {
         int numero = item.getNumero();
         try {
-            TransicionPersistida.ejecutar(item, transicion, LocalDate.now(),
-                    () -> repositorio.guardar(items));
+            persistirTransicion(item, transicion, LocalDate.now());
         } catch (IllegalArgumentException ex) {
             avisar(Alert.AlertType.ERROR, ex.getMessage());
             return;

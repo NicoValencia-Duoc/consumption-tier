@@ -820,3 +820,20 @@
 .ranking-generos .ranking-genero-activo:pressed { -fx-background-color: -c-y; -fx-border-color: -c-y; -fx-text-fill: -c-yt; }
 .ranking-generos .ranking-genero-ambito { -fx-text-fill: -c-mt; -fx-font-size: 0.8em; }
 .button.metas-no-disponibles { -fx-border-color: -c-r; -fx-text-fill: -c-r; }
+
+#dialogo-ruleta .ruleta-terminal {
+    -fx-background-color: -c-pn;
+    -fx-border-color: -c-mt;
+    -fx-border-width: 1;
+    -fx-padding: 10;
+}
+#dialogo-ruleta .ruleta-titulo {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 17px;
+    -fx-text-fill: -c-tx;
+}
+
+#dialogo-ruleta .ruleta-indicador {
+    -fx-stroke: -c-y;
+    -fx-stroke-width: 2;
+}
