@@ -12,8 +12,10 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 final class CarruselRuleta extends Pane {
+    private static final int PULSOS = 12;
     private final Label[] tarjetas = new Label[3];
     private final Line indicador = new Line();
     private Transition animacion;
@@ -22,6 +24,8 @@ final class CarruselRuleta extends Pane {
     private int pasos;
     private double posicion;
     private int centro;
+    private AtomicBoolean sonidoActivo;
+    private int ultimoPulso;
 
     CarruselRuleta() {
         setId("ruleta-carrusel");
@@ -51,7 +55,9 @@ final class CarruselRuleta extends Pane {
         candidatos = lista;
         destino = 0;
         while (candidatos.get(destino).item() != elegido) destino++;
-        pasos = lista.size() == 1 ? 0 : 12;
+        pasos = lista.size() == 1 ? 0 : PULSOS;
+        sonidoActivo = new AtomicBoolean(true);
+        ultimoPulso = -1;
         centro = Integer.MIN_VALUE;
         setManaged(true);
         setVisible(true);
@@ -70,6 +76,11 @@ final class CarruselRuleta extends Pane {
             @Override
             protected void interpolate(double fraccion) {
                 dibujar(fraccion * pasos);
+                int pulso = (int) Math.floor(fraccion * PULSOS + 0.5);
+                if (pulso > ultimoPulso) {
+                    ultimoPulso = pulso;
+                    Sonidos.ruleta(sonidoActivo::get);
+                }
             }
         };
         animacion.setOnFinished(e -> {
@@ -109,6 +120,10 @@ final class CarruselRuleta extends Pane {
     }
 
     void detener() {
+        if (sonidoActivo != null) {
+            sonidoActivo.set(false);
+            sonidoActivo = null;
+        }
         if (animacion != null) {
             animacion.setOnFinished(null);
             animacion.stop();

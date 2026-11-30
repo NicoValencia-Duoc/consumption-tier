@@ -60,6 +60,8 @@ final class CampoGeneros extends VBox {
         setMaxWidth(Double.MAX_VALUE);
         getStyleClass().add("campo-generos");
         chips.setMinWidth(0);
+        chips.managedProperty().bind(Bindings.isNotEmpty(chips.getChildren()));
+        chips.visibleProperty().bind(chips.managedProperty());
         entrada.setPromptText("ESCRIBIR GENERO...");
         entrada.setMinWidth(0);
         entrada.textProperty().addListener((observable, anterior, actual) -> {
@@ -79,9 +81,13 @@ final class CampoGeneros extends VBox {
         ScrollPane scroll = new ScrollPane(lista);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setPrefViewportHeight(140);
-        scroll.setMinHeight(75);
-        scroll.setMaxHeight(200);
+        scroll.prefViewportHeightProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.min(140, lista.prefHeight(lista.getWidth() > 0 ? lista.getWidth() : -1)),
+                lista.widthProperty(), lista.layoutBoundsProperty(), lista.getChildren()));
+        scroll.setMinHeight(0);
+        scroll.setMaxHeight(USE_PREF_SIZE);
+        scroll.managedProperty().bind(Bindings.isNotEmpty(lista.getChildren()));
+        scroll.visibleProperty().bind(scroll.managedProperty());
         scroll.setMinWidth(0);
         mensaje.getStyleClass().add("mensaje-error");
         mensaje.setWrapText(true);

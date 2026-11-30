@@ -23,6 +23,24 @@ final class SintesisSonidos {
         return datos;
     }
 
+    static byte[] ruleta() {
+        int total = (int) (TASA * 32 / 1000.0);
+        byte[] datos = new byte[total * 2];
+        Random azar = new Random(34);
+        double anterior = 0;
+        for (int i = 0; i < total; i++) {
+            double t = i / (double) TASA;
+            double ruido = azar.nextDouble() * 2 - 1;
+            double golpe = (ruido - anterior) * 0.5;
+            anterior = ruido;
+            double metal = 0.48 * Math.sin(2 * Math.PI * 1170 * t)
+                    + 0.24 * Math.sin(2 * Math.PI * 2130 * t);
+            double envolvente = Math.min(1, t / 0.001) * Math.pow(1 - (double) i / total, 3);
+            escribir(datos, i, (metal + 0.28 * golpe) * envolvente * 0.23);
+        }
+        return datos;
+    }
+
     static byte[] bzz(int milisegundos, double ganancia, long semilla) {
         int total = (int) (TASA * milisegundos / 1000.0);
         byte[] datos = new byte[total * 2];

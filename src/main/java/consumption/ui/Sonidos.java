@@ -13,6 +13,7 @@ import javafx.stage.Window;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
@@ -35,6 +36,7 @@ public final class Sonidos {
     private static final byte[] MENU = SintesisSonidos.tecla(10, 0.16, 2600);
     private static final byte[] FILA = SintesisSonidos.tecla(22, 0.20, 520);
     private static final byte[] TIC = SintesisSonidos.tecla(8, 0.09, 3200);
+    private static final byte[] RULETA = SintesisSonidos.ruleta();
     private static final byte[] PELIGRO = secuencia(new double[][] {{330, 40}, {247, 70}});
     private static final byte[] ABANDONAR = secuencia(new double[][] {
             {392, 70}, {0, 25}, {294, 70}, {0, 25}, {196, 170}});
@@ -62,6 +64,8 @@ public final class Sonidos {
     public static void fila() { reproducir(FILA); }
 
     public static void tic() { reproducir(TIC); }
+
+    static void ruleta(BooleanSupplier vigente) { reproducir(RULETA, vigente); }
 
     public static void peligro() { reproducir(PELIGRO); }
 
@@ -157,8 +161,13 @@ public final class Sonidos {
     }
 
     private static void reproducir(byte[] datos) {
-        if (!Efectos.sonidosPermitidos()) return;
+        reproducir(datos, () -> true);
+    }
+
+    private static void reproducir(byte[] datos, BooleanSupplier vigente) {
+        if (!Efectos.sonidosPermitidos() || !vigente.getAsBoolean()) return;
         HILO.execute(() -> {
+            if (!vigente.getAsBoolean()) return;
             try {
                 AudioFormat formato = new AudioFormat(TASA, 16, 1, true, false);
                 Clip clip = AudioSystem.getClip();
@@ -166,7 +175,8 @@ public final class Sonidos {
                 clip.addLineListener(evento -> {
                     if (evento.getType() == LineEvent.Type.STOP) clip.close();
                 });
-                clip.start();
+                if (vigente.getAsBoolean()) clip.start();
+                else clip.close();
             } catch (Exception | LinkageError ex) {}
         });
     }

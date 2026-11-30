@@ -513,7 +513,8 @@ public abstract class FormularioItem<T extends ItemConsumption> {
         }
 
         HBox linea = new HBox(10, et, campo);
-        linea.setAlignment(Pos.CENTER_LEFT);
+        linea.setAlignment(campo instanceof CampoGeneros ? Pos.TOP_LEFT : Pos.CENTER_LEFT);
+        if (campo instanceof CampoGeneros) et.setPadding(new Insets(9, 0, 0, 0));
 
         Label error = new Label();
         error.getStyleClass().add("error-campo");
