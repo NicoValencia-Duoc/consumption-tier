@@ -143,6 +143,15 @@ jobs:
             libgtk-3-0t64 \
             libasound2t64
 
+      - name: Preparar temporal canonico macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/maw-temporal"
+          CANONICAL_TMP="$(cd "$RUNNER_TEMP/maw-temporal" && pwd -P)"
+          echo "Directorio temporal canonico: $CANONICAL_TMP"
+          echo "JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:-} -Djava.io.tmpdir=$CANONICAL_TMP" >> "$GITHUB_ENV"
+
       - name: Construir Windows y macOS
         if: runner.os != 'Linux'
         run: python distribucion/empaquetar.py ${{ matrix.target }} --online
