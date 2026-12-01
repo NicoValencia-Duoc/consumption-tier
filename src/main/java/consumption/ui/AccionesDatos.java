@@ -294,7 +294,7 @@ final class AccionesDatos {
             }
             try { refrescar.run(); aviso.mostrar("REGISTRO RESTAURADO"); }
             catch (RuntimeException ex) {
-                RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex); avisar(Alert.AlertType.WARNING, "El registro se restauro, pero no se pudo actualizar la pantalla: " + ex.getMessage()); }
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex); avisar(Alert.AlertType.WARNING, "El registro se restauro, pero no se pudo actualizar la pantalla: " + ex.getMessage()); }
             return;
         }
 

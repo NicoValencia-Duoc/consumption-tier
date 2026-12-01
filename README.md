@@ -55,7 +55,7 @@ El registro propio guarda diagnósticos WARNING/SEVERE, sin mensajes ni trazas d
 
 El candidato interno contiene doce MP3 (dos originales y diez nuevos), listados en `src/main/resources/consumption/musica/lista.txt`. Conserva los bytes de las grabaciones. Las cinco originales retiradas siguen en el respaldo histórico. Quedan pendientes la licencia exacta de Bounty at Corpo Plaza, la autenticación independiente de grabaciones y la prueba positiva de MP3 con JavaFX. El diagnóstico Linux identifica dependencias nativas de decodificación no satisfechas; no demuestra un fallo de todos los equipos. No distribuir los materiales cuya autorización no esté acreditada.
 
-El titular público es **Arthych**. La licencia propia aprobada está en `LICENSE`; permite uso gratuito, incluido el profesional interno, conforme a sus condiciones. No es software de código abierto. Los derechos de terceros se mantienen separados: consultar `AVISOS_TERCEROS.txt` y `licencias/`. Los avisos son una preparación para la base actual, no una certificación del futuro paquete. Las cinco fuentes, los iconos y las doce grabaciones incluidas conservan sus bytes originales.
+El titular público es **Arthych**. La licencia propia aprobada está en `LICENSE.txt`; permite uso gratuito, incluido el profesional interno, conforme a sus condiciones. No es software de código abierto. Los derechos de terceros se mantienen separados: consultar `AVISOS_TERCEROS.txt` y `licencias/`. Los avisos son una preparación para la base actual, no una certificación del futuro paquete. Las cinco fuentes, los iconos y las doce grabaciones incluidas conservan sus bytes originales.
 
 ## Estado de validación
 

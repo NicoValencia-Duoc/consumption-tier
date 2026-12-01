@@ -3,7 +3,12 @@ package consumption.data;
 import org.junit.jupiter.api.*;
 import java.io.IOException;
 import java.nio.file.*;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 class F3PersistenciaIntegracionTest {
@@ -28,9 +33,29 @@ class F3PersistenciaIntegracionTest {
     }
     @Test void csvFalloRealNoAlteraDatos() throws Exception {
         Path carpeta=Files.createDirectory(hogar.resolve("CANARIO_CSV"));
-        Files.setPosixFilePermissions(carpeta,PosixFilePermissions.fromString("r-x------"));
-        try {assertThrows(IOException.class,()->ExportadorCsv.escribir("texto",carpeta.resolve("prueba.csv")));}
-        finally {Files.setPosixFilePermissions(carpeta,PosixFilePermissions.fromString("rwx------"));}
+        Path destino=carpeta.resolve("prueba.csv");
+        if (Files.getFileStore(carpeta).supportsFileAttributeView("posix")) {
+            var anteriores=Files.getPosixFilePermissions(carpeta);
+            Files.setPosixFilePermissions(carpeta,PosixFilePermissions.fromString("r-x------"));
+            try {
+                assertFalse(Files.isWritable(carpeta));
+                assertThrows(IOException.class,()->ExportadorCsv.escribir("texto",destino));
+            } finally {Files.setPosixFilePermissions(carpeta,anteriores);}
+        } else {
+            var vista=Files.getFileAttributeView(carpeta,AclFileAttributeView.class);
+            Assumptions.assumeTrue(vista!=null,"Proveedor sin POSIX ni ACL");
+            var anteriores=vista.getAcl();
+            var restringidas=new ArrayList<>(anteriores);
+            restringidas.add(0,AclEntry.newBuilder().setType(AclEntryType.DENY)
+                    .setPrincipal(vista.getOwner()).setPermissions(AclEntryPermission.ADD_FILE).build());
+            try {
+                vista.setAcl(restringidas);
+                assertThrows(AccessDeniedException.class,()->Files.createFile(carpeta.resolve("sonda.tmp")));
+                assertThrows(IOException.class,()->ExportadorCsv.escribir("texto",destino));
+            } finally {vista.setAcl(anteriores);}
+        }
+        assertFalse(Files.exists(destino));
+        try (var entradas=Files.list(carpeta)) {assertEquals(0,entradas.count());}
         intacto();assertTrue(registro().contains("EXPORTACION_CSV ACCESO"));
     }
     @Test void pngFalloCodificadorConservaDestino() throws Exception {

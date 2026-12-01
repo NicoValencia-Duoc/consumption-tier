@@ -4,17 +4,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -48,11 +49,19 @@ class F3RegistroErroresTest {
     }
 
     @Test void rotacionMasDeTresCiclos() throws Exception {
-        int generaciones = 0; Object anterior = null;
+        int generaciones = 0; long anterior = -1;
         try (var r = abrir()) {
             for (int i = 0; i < 26000; i++) {
                 tiempo.addAndGet(RegistroErrores.INTERVALO); r.registrar(PERSISTENCIA_GUARDADO, new IOException());
-                if (i % 500 == 0) { Object actual = Files.readAttributes(log(0), BasicFileAttributes.class).fileKey(); if (!Objects.equals(actual, anterior)) generaciones++; anterior = actual; }
+                if (i % 500 == 0) {
+                    long actual;
+                    try (var lector = FileChannel.open(log(0), StandardOpenOption.READ)) { actual = lector.size(); }
+                    if (anterior < 0 || actual < anterior) {
+                        generaciones++;
+                        if (anterior >= 0) assertTrue(Files.size(log(1)) >= anterior);
+                    }
+                    anterior = actual;
+                }
             }
             r.registrar(AUDIO_CLIP_CIERRE, null);
         }
@@ -159,6 +168,31 @@ class F3RegistroErroresTest {
     }
 
     @Test void alteracionRealDelArchivoNoSeSobrescribe() throws Exception {
-        try (var r = abrir()) { r.registrar(CIERRE, null); Files.writeString(log(0), "externo"); r.registrar(EXPORTACION_CSV, null); fallo(); assertEquals("externo", leer(0)); }
+        try (var r = abrir()) {
+            r.registrar(CIERRE, null);
+            boolean windowsNtfs = System.getProperty("os.name", "").startsWith("Windows")
+                    && Files.getFileStore(carpeta()).type().equalsIgnoreCase("NTFS");
+            if (windowsNtfs) {
+                String antes = leer(0);
+                assertThrows(IOException.class, () -> {
+                    try (var canal = FileChannel.open(log(0), StandardOpenOption.WRITE)) {
+                        canal.write(ByteBuffer.wrap("externo".getBytes(StandardCharsets.UTF_8)));
+                    }
+                });
+                assertThrows(IOException.class, () -> Files.move(log(0), carpeta().resolve("movido.log")));
+                assertThrows(IOException.class, () -> Files.delete(log(0)));
+                assertEquals(antes, leer(0));
+                r.registrar(EXPORTACION_CSV, null);
+                assertTrue(leer(0).startsWith(antes));
+                assertTrue(leer(0).contains("EXPORTACION_CSV"));
+                assertFalse(Files.exists(carpeta().resolve("movido.log")));
+                assertTrue(consola.isEmpty());
+            } else {
+                Files.writeString(log(0), "externo");
+                r.registrar(EXPORTACION_CSV, null);
+                fallo();
+                assertEquals("externo", leer(0));
+            }
+        }
     }
 }

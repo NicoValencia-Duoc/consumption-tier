@@ -1,10 +1,13 @@
 package consumption.data;
 
+import com.sun.nio.file.ExtendedOpenOption;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
@@ -189,6 +192,7 @@ public final class RegistroErrores implements AutoCloseable {
     private static final class Archivos implements Salida {
         private static final LinkOption NOFOLLOW = LinkOption.NOFOLLOW_LINKS;
         private final Path carpeta;
+        private final boolean exclusionWindows;
         private final FileChannel bloqueo;
         private final FileLock titular;
         private FileChannel actual;
@@ -200,10 +204,13 @@ public final class RegistroErrores implements AutoCloseable {
             directorio(base);
             carpeta = base.resolve("registro");
             directorio(carpeta);
+            exclusionWindows = carpeta.getFileSystem() == FileSystems.getDefault()
+                    && System.getProperty("os.name", "").startsWith("Windows")
+                    && Files.getFileStore(carpeta).type().equalsIgnoreCase("NTFS");
             Path lock = carpeta.resolve("registro.lock");
             BasicFileAttributes previo = regular(lock);
             if (previo != null && previo.size() != 0) throw new IOException();
-            FileChannel canal = FileChannel.open(lock, StandardOpenOption.CREATE, StandardOpenOption.WRITE, NOFOLLOW);
+            FileChannel canal = abrirCanal(lock, StandardOpenOption.CREATE);
             boolean listo = false;
             try {
                 FileLock obtenido = canal.tryLock();
@@ -217,6 +224,14 @@ public final class RegistroErrores implements AutoCloseable {
             } finally {
                 if (!listo) canal.close();
             }
+        }
+
+        private FileChannel abrirCanal(Path ruta, StandardOpenOption creacion) throws IOException {
+            if (exclusionWindows) {
+                return FileChannel.open(ruta, creacion, StandardOpenOption.WRITE, NOFOLLOW,
+                        ExtendedOpenOption.NOSHARE_WRITE, ExtendedOpenOption.NOSHARE_DELETE);
+            }
+            return FileChannel.open(ruta, creacion, StandardOpenOption.WRITE, NOFOLLOW);
         }
 
         private static BasicFileAttributes atributos(Path ruta) throws IOException {
@@ -263,9 +278,10 @@ public final class RegistroErrores implements AutoCloseable {
                     Files.move(archivo(0), archivo(1), StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-            actual = FileChannel.open(archivo(0), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, NOFOLLOW);
+            actual = abrirCanal(archivo(0), StandardOpenOption.CREATE_NEW);
             BasicFileAttributes creado = regular(archivo(0));
-            if (creado == null || creado.fileKey() == null) throw new IOException();
+            if (creado == null || (creado.fileKey() == null && !exclusionWindows)
+                    || actual.size() != 0) throw new IOException();
             identidad = creado.fileKey();
             bytes = 0;
         }
@@ -275,7 +291,11 @@ public final class RegistroErrores implements AutoCloseable {
             if (actual == null || bytes + linea.length > LIMITE) abrirNuevaGeneracion();
             if (!carpeta.equals(carpeta.toRealPath())) throw new IOException();
             BasicFileAttributes datos = regular(archivo(0));
-            if (datos == null || !Objects.equals(identidad, datos.fileKey()) || datos.size() != bytes) throw new IOException();
+            if (datos == null) throw new IOException();
+            if (identidad != null) {
+                if (!Objects.equals(identidad, datos.fileKey())) throw new IOException();
+            } else if (!exclusionWindows) throw new IOException();
+            if ((exclusionWindows ? actual.size() : datos.size()) != bytes) throw new IOException();
             ByteBuffer buffer = ByteBuffer.wrap(linea);
             while (buffer.hasRemaining()) actual.write(buffer);
             bytes += linea.length;

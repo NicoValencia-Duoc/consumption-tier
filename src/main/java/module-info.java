@@ -1,5 +1,6 @@
 module consumption {
     requires java.desktop;
+    requires jdk.unsupported;
     requires javafx.controls;
     requires javafx.media;
     requires javafx.swing;

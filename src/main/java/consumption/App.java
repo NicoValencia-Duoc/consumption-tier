@@ -274,22 +274,22 @@ public class App extends Application {
     public void stop() {
         try {
             cerrarRecursos(ventana == null ? null : ventana::alCerrar,
-                    reproductor == null ? null : () -> {
-                        preferencias.setVolumen(reproductor.volumenProperty().get());
-                        try { preferencias.guardar(); }
-                        catch (RuntimeException ex) {
-                            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PREFERENCIAS, ex);
-                            throw ex;
-                        }
-                    }, reproductor == null ? null : reproductor::detener,
-                    cargaSegura ? RespaldoAutomatico::crearSiCambio : null);
+                reproductor == null ? null : () -> {
+                    preferencias.setVolumen(reproductor.volumenProperty().get());
+                    try { preferencias.guardar(); }
+                    catch (RuntimeException ex) {
+                        RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PREFERENCIAS, ex);
+                        throw ex;
+                    }
+                }, reproductor == null ? null : reproductor::detener,
+                cargaSegura ? RespaldoAutomatico::crearSiCambio : null);
         } finally {
             RegistroErrores.cerrarSesion();
         }
     }
 
     static void cerrarRecursos(Runnable cerrarVentana, Runnable guardarPreferencias,
-                               Runnable detenerReproductor, Runnable respaldo) {
+            Runnable detenerReproductor, Runnable respaldo) {
         Throwable fallo = intentarCierre(null, cerrarVentana);
         fallo = intentarCierre(fallo, guardarPreferencias);
         fallo = intentarCierre(fallo, detenerReproductor);

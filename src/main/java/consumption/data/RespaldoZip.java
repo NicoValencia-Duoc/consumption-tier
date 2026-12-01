@@ -208,7 +208,7 @@ public class RespaldoZip {
     }
 
     private static Path restaurarPreparado(Path origen, boolean generos,
-                                           RecuperacionDatos.ConfirmacionMetas confirmarPerdidaMetas, Path staging) throws IOException {
+            RecuperacionDatos.ConfirmacionMetas confirmarPerdidaMetas, Path staging) throws IOException {
         Map<String, Path> contenido = new LinkedHashMap<>();
         long total = 0;
         final long MAX_ENTRADA = 64L * 1024 * 1024;
