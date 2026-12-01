@@ -42,7 +42,6 @@ Licencia propia L1: uso gratuito, incluido el profesional interno, según
 LICENSE.txt. Los recursos externos mantienen sus propias licencias. Consulta
 AVISOS_TERCEROS.txt y licencias/. El BAT está configurado para copiar estos
 avisos junto con LICENSE.txt y LEEME; falta comprobarlo en Windows.
-El candidato interno contiene doce pistas, dos originales y diez nuevas.
-Bounty at Corpo Plaza conserva una reserva de licencia exacta. No distribuir
-material sin permiso acreditado. Reproducción positiva MP3 y actualización
-OpenJFX (aplazada a F5–F6) siguen pendientes. No autoriza publicación.
+El candidato interno contiene once pistas, dos originales y nueve nuevas.
+OpenJFX 21.0.13.1 y Temurin 21.0.13.1+2 adoptados. Audio Windows
+acreditado; Linux pendiente en entorno real. No autoriza publicación.

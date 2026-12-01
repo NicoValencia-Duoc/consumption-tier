@@ -1,13 +1,12 @@
 THE MAW — AVISOS DE TERCEROS
-Preparación documental A2 · base interna 1.0.0 / OpenJFX 21.0.6
+Candidato interno 1.0.0 · revisión 3.10 / OpenJFX 21.0.13.1 / Temurin 21.0.13.1+2
 NO ES UNA AUTORIZACIÓN DE PUBLICACIÓN NI UN INVENTARIO FINAL DE DISTRIBUCIÓN.
 
 1. Alcance
 La licencia propia LICENSE.txt no sustituye las licencias de terceros. Los
 textos se preparan para la base actual; deben acompañar efectivamente a cada
-artefacto distribuido según sus obligaciones. Los 24 documentos legales acreditados están incluidos en el JAR interno;
-el BAT está preparado para copiarlos al paquete, pero no se ha ejecutado
-ni verificado en Windows. Verificar los textos exactos y el
+artefacto distribuido según sus obligaciones. Los documentos legales del candidato actualizado deben incluirse en el JAR
+y en el paquete final; se verificará su presencia efectiva al reconstruirlos. Verificar los textos exactos y el
 código fuente correspondiente por proveedor, plataforma y edición antes de
 publicar. No se certifica ausencia de vulnerabilidades.
 
@@ -304,35 +303,37 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 4. Dependencias de ejecución actuales
-OpenJFX 21.0.6, módulos base, controls, graphics, media y swing:
-GPLv2 con Classpath Exception y avisos adicionales. En el JAR Linux de
-referencia las 21 bibliotecas nativas coinciden con el SDK recuperado.
-Los 21 textos del SDK aplicables a estos cinco módulos se conservan íntegros
-por módulo en licencias/OpenJFX-21.0.6/ (LICENSE, ASSEMBLY_EXCEPTION,
-ADDITIONAL_LICENSE_INFO y avisos específicos JPEG, Mesa, DirectShow,
-GLib, GStreamer y LibFFI). La presencia de un aviso en el SDK no demuestra
-que todos sus componentes estén empaquetados en todas las plataformas.
-Fuente de referencia: https://gluonhq.com/products/javafx/
-Gson 2.10.1: Apache 2.0, texto estándar en licencias/Apache-2.0.txt.
+OpenJFX 21.0.13.1, módulos base, controls, graphics, media y swing:
+GPLv2 con Classpath Exception y avisos adicionales. Los 21 textos legales de
+los SDK Gluon Windows y Linux 21.0.13.1 coinciden byte a byte y se conservan
+por módulo en licencias/OpenJFX-21.0.13.1/. No se presume equivalencia
+binaria SDK/Maven ni presencia de cada componente nativo en cada plataforma.
+Referencia: https://gluonhq.com/products/javafx/
+Fuentes upstream identificadas: https://github.com/openjdk/jfx21u/releases/tag/21.0.13.1%2B1
+Pendiente recuperar y conservar fuentes completas correspondientes a la
+compilación distribuida, incluidos archivos nativos y scripts aplicables.
+Temurin 21.0.13.1+2 (Windows y Linux x64): GPLv2 con Classpath Exception y
+avisos adicionales del proveedor, que deberán conservarse en runtime/legal.
+Referencia: https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2
+Fuentes correspondientes identificadas en los metadatos del lanzamiento:
+OpenJDK21U-jdk-sources_21.0.13.1_2.tar.gz. Recuperación y verificación pendientes.
+Gson 2.10.1: Apache 2.0, texto en licencias/Apache-2.0.txt.
 Referencia: https://github.com/google/gson/blob/gson-parent-2.10.1/LICENSE
-Faltan la comprobación de NOTICE/copyright exactos de esa distribución,
-la autenticación completa de artefactos y las obligaciones de fuente.
+El JAR examinado no contiene archivos LICENSE/NOTICE/COPYRIGHT; conservar la
+licencia y atribuciones aplicables. No se ha demostrado que no existan otros
+avisos en el árbol upstream. Apache 2.0 no exige entregar fuentes por sí sola.
 JUnit 5.11.4 (EPL 2.0) y plugins Maven (Surefire 3.5.2, entre otros)
 son infraestructura de pruebas/construcción, no se presentan como componentes
 runtime del JAR. Los inventarios completos y avisos del runtime final se
 verificarán por plataforma. Se conserva la configuración de dependencias y filtros Shade; cambia el nombre del JAR y se incluyen los avisos propios en sus recursos.
 
-5. Música efectivamente incluida — candidato interno, 12 grabaciones
+5. Música efectivamente incluida — candidato interno, 11 grabaciones
 Grabaciones intactas; solo se han renombrado archivos nuevos para el catálogo.
 Las licencias externas prevalecen. La inclusión no acredita titularidad ni
-permiso de publicación; Bounty queda expresamente condicionado.
+permiso de publicación.
 
 the_dotted_line.mp3 | The Dotted Line | PC-ONE | CC BY 4.0 — https://freemusicarchive.org/music/PC-ONE/Division/The_Dotted_Line/ — https://creativecommons.org/licenses/by/4.0/
 Estado: ID3 BY4 + ficha FMA Attribution; bytes sin cotejo remoto
-Modificaciones de audio: ninguna.
-
-bounty_at_corpo_plaza.mp3 | Bounty at Corpo Plaza (instrumental) | manylegs | CC BY; versión no acreditada — https://freemusicarchive.org/music/manylegs/outtakes-and-instrumentals/bounty-at-corpo-plaza-instrumental/ — SOLO CANDIDATO INTERNO; distribución pendiente
-Estado: FMA álbum CC BY y filtro comercial/remix; ficha individual 403; Bandcamp mismo álbum derechos reservados; aclaración necesaria
 Modificaciones de audio: ninguna.
 
 system_warning.mp3 | system warning | wekont | CC BY 4.0 — https://freemusicarchive.org/index.php/music/wekont/single/system-warning/ — https://creativecommons.org/licenses/by/4.0/
@@ -379,8 +380,9 @@ Las cinco grabaciones originales retiradas siguen en el respaldo histórico;
 Psyche conserva su conflicto BY-NC-SA 3.0 / BY-NC-ND 4.0 sin resolución.
 
 6. Puertas pendientes de distribución
-A04 derechos y avisos; A07 SBOM, escaneo de vulnerabilidades, obligaciones
-de fuente y avisos por artefacto. J2 21.0.13.1 aplazada expresamente a F5–F6
-(0/16 artefactos mínimos). A03/A06 conservadas. Reproducción MP3 positiva,
-autenticación remota, Bounty y certificación por plataforma pendientes.
-No distribuir todavía. El BAT prepara la copia de avisos; no ensayado en Windows.
+A04 derechos y avisos; A07 SBOM, escaneo final, fuentes y avisos por artefacto.
+J2 resuelto experimentalmente en Windows y Linux; adopción autorizada en 3.10.
+A03/A06 y reservas históricas se conservan según plan proporcional 3.03.
+Multimedia Windows acreditada; Linux mantiene reserva de reproducción real.
+Fuentes correspondientes y comprobación legal final siguen pendientes.
+No distribuir todavía; los paquetes definitivos no se han reconstruido.

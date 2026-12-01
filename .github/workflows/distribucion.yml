@@ -1,55 +1,189 @@
-name: THE MAW - Distribucion interna multiplataforma
+
+name: THE MAW - Multiplatform Distribution
+
 on:
   workflow_dispatch:
+    inputs:
+      destino:
+        description: Plataforma que se desea construir
+        required: true
+        default: macos
+        type: choice
+        options:
+          - macos
+          - todos
+          - windows-x64
+          - linux-x64
+          - macos-x64
+          - macos-arm64
+
 permissions:
   contents: read
+
 jobs:
+  configurar:
+    runs-on: ubuntu-latest
+
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+
+    steps:
+      - name: Seleccionar plataformas
+        id: matrix
+        env:
+          DESTINO: ${{ inputs.destino }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          platforms = [
+              {
+                  "target": "windows-x64",
+                  "runner": "windows-2022",
+                  "arch": "x64"
+              },
+              {
+                  "target": "linux-x64",
+                  "runner": "ubuntu-24.04",
+                  "arch": "x64"
+              },
+              {
+                  "target": "macos-x64",
+                  "runner": "macos-15-intel",
+                  "arch": "x64"
+              },
+              {
+                  "target": "macos-arm64",
+                  "runner": "macos-15",
+                  "arch": "aarch64"
+              }
+          ]
+
+          selected = os.environ["DESTINO"]
+
+          matrix = [
+              p for p in platforms
+              if selected == "todos"
+              or selected == p["target"]
+              or (
+                  selected == "macos"
+                  and p["target"].startswith("macos-")
+              )
+          ]
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(
+                  "value=" +
+                  json.dumps({"include": matrix}) +
+                  "\n"
+              )
+          PY
+
   empaquetar:
-    # No trasladar recursos de licencia pendiente a repositorios publicos.
-    if: ${{ github.event.repository.private == true }}
+    needs: configurar
+    name: Build ${{ matrix.target }}
+
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - target: windows-x64
-            runner: windows-2022
-            java_arch: x64
-          - target: linux-x64
-            runner: ubuntu-24.04
-            java_arch: x64
-          - target: macos-x64
-            runner: macos-15-intel
-            java_arch: x64
-          - target: macos-arm64
-            runner: macos-15
-            java_arch: aarch64
+      matrix: ${{ fromJSON(needs.configurar.outputs.matrix) }}
+
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 45
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Obtener codigo
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
-          architecture: ${{ matrix.java_arch }}
+          java-version: '21.0.13.1+2'
+          architecture: ${{ matrix.arch }}
           cache: maven
-      - uses: actions/setup-python@v5
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Preparar WiX 3 del runner
+
+      - name: Verificar version Java
+        shell: bash
+        run: |
+          java -version
+          mvn -version
+          python --version
+
+      - name: Preparar WiX 3
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+
           if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
             $wix = Join-Path ${env:ProgramFiles(x86)} 'WiX Toolset v3.14\bin'
-            if (-not (Test-Path (Join-Path $wix 'candle.exe'))) { throw 'WiX 3 ausente' }
+
+            if (-not (Test-Path (Join-Path $wix 'candle.exe'))) {
+              throw 'WiX 3 no disponible'
+            }
+
             Add-Content -Path $env:GITHUB_PATH -Value $wix
           }
-      - name: Construccion fresca y paquetes internos
+
+      - name: Preparar Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb \
+            fakeroot \
+            libgtk-3-0t64 \
+            libasound2t64
+
+      - name: Construir Windows y macOS
+        if: runner.os != 'Linux'
         run: python distribucion/empaquetar.py ${{ matrix.target }} --online
-      - name: Conservar evidencia incluso si falla la construccion
+
+      - name: Construir Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python distribucion/empaquetar.py linux-x64 --online
+
+      - name: Verificar e identificar DMG
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+
+          packages = Path("target/f5/packages")
+          files = list(packages.glob("*.dmg"))
+
+          if len(files) != 1:
+              raise RuntimeError(
+                  "Se esperaba exactamente un DMG"
+              )
+
+          subprocess.run(
+              ["hdiutil", "verify", str(files[0])],
+              check=True
+          )
+
+          target = os.environ["TARGET"]
+
+          files[0].rename(
+              packages /
+              f"THE-MAW-1.0.0-{target}.dmg"
+          )
+          PY
+
+      - name: Conservar evidencias
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -58,12 +192,13 @@ jobs:
             target/surefire-reports/
             target/f5/evidence/
           if-no-files-found: warn
-          retention-days: 7
-      - name: Conservar paquetes internos (no Release)
+          retention-days: 14
+
+      - name: Conservar instaladores
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: paquete-${{ matrix.target }}
           path: target/f5/packages/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14

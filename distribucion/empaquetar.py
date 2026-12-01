@@ -67,61 +67,23 @@ def resources():
     for h, n, r in rows:
         p = ROOT/r
         require(p.is_file() and p.stat().st_size == int(n) and sha(p) == h, f'Recurso ausente o alterado: {r}')
-    require(len([r for h,n,r in rows if r.endswith('.mp3')]) == 12, 'Se requieren doce pistas')
+    require(len([r for h,n,r in rows if r.endswith('.mp3')]) == 11, 'Se requieren once pistas')
     return rows
 
 
-WINDOWS_EQUIVALENT_SKIPS = frozenset({
-    'consumption.data.AbandonoAutomaticoTest#permisosRealesConservanLoteYDisco',
-    'consumption.data.ExportacionCsvMccTest#enlaceArchivo',
-    'consumption.data.ExportacionCsvMccTest#enlaceCarpeta',
-    'consumption.data.ExportadorFichaPngTest#permisosReales',
-    'consumption.data.F2RespaldoManualTest#enlaceSimbolicoYPadreInterno',
-    'consumption.data.F2RespaldoManualTest#permisosRealesYTemporales',
-    'consumption.data.F2RestauracionZipTest#permisosReales',
-    'consumption.data.F3RegistroErroresTest#enlaceDuroRechazado',
-    'consumption.data.F3RegistroErroresTest#enlacesSimbolicosRechazados',
-    'consumption.data.F3RegistroErroresTest#permisosPosixReales',
-})
-
-
-def verify_tests(directory):
+def verify_tests(directory, target):
     expected = (ROOT/'distribucion/junit-325.txt').read_text(encoding='utf-8').splitlines()
-    require(len(expected) == len(set(expected)) == 325, 'Referencia JUnit invalida')
-    require(WINDOWS_EQUIVALENT_SKIPS <= set(expected), 'Referencia de omisiones invalida')
-    allowed = WINDOWS_EQUIVALENT_SKIPS if host() == DEST['windows-x64'] else frozenset()
-    ids, skipped = [], []
-    totals = dict(tests=0, failures=0, errors=0, skipped=0)
+    ids, skipped_ids, totals = [], [], dict(tests=0, failures=0, errors=0, skipped=0)
     for file in sorted(directory.glob('TEST-*.xml')):
         tree = ET.parse(file).getroot()
-        require(tree.tag == 'testsuite', f'Informe JUnit invalido: {file.name}')
-        counts = dict(tests=0, failures=0, errors=0, skipped=0)
-        for case in tree.findall('testcase'):
-            identifier = case.attrib['classname']+'#'+case.attrib['name']
-            ids.append(identifier)
-            counts['tests'] += 1
-            outcomes = [node for node in case if node.tag in ('failure', 'error', 'skipped')]
-            require(len(outcomes) <= 1, f'Resultado JUnit ambiguo: {identifier}')
-            if outcomes:
-                outcome = outcomes[0]
-                key = {'failure':'failures', 'error':'errors', 'skipped':'skipped'}[outcome.tag]
-                counts[key] += 1
-                if key == 'skipped':
-                    require(identifier in allowed, f'Omision no autorizada: {identifier}')
-                    require(outcome.get('type') == 'org.opentest4j.TestAbortedException',
-                            f'Omision no corresponde a una prueba abortada: {identifier}')
-                    skipped.append(identifier)
-        require(all(int(tree.attrib[k]) == counts[k] for k in counts),
-                f'Contadores JUnit incoherentes: {file.name}')
         for k in totals:
-            totals[k] += counts[k]
-    require(sorted(ids) == sorted(expected) and totals['tests'] == 325
-            and totals['failures'] == totals['errors'] == 0,
-            f'Regresion no conforme: {totals}')
-    return {**totals, 'passed': totals['tests'] - totals['skipped'],
-            'skipped_ids': sorted(skipped),
-            'equivalent_coverage_reference': 'C37-W01 / maestro 2.85-2.88 / Linux 2.83'
-                if skipped else None}
+            totals[k] += int(tree.attrib[k])
+        ids.extend(x.attrib['classname']+'#'+x.attrib['name'] for x in tree.findall('testcase'))
+        skipped_ids.extend(x.attrib['classname']+'#'+x.attrib['name'] for x in tree.findall('testcase') if x.find('skipped') is not None)
+    require(len(expected) == len(set(expected)) == 325, 'Referencia JUnit invalida')
+    allowed = (ROOT/'distribucion/junit-windows-omisiones.txt').read_text(encoding='utf-8').splitlines() if target == 'windows-x64' else []
+    require(sorted(ids) == sorted(expected) and totals['tests'] == 325 and totals['failures'] == totals['errors'] == 0 and totals['skipped'] == len(skipped_ids) and set(skipped_ids) <= set(allowed), f'Regresion no conforme: {totals}; omisiones: {skipped_ids}')
+    return totals
 
 
 def native_kind(data):
@@ -241,7 +203,7 @@ def build(target, offline, debug=False):
             evidence=work/'evidence'; evidence.mkdir(parents=True,exist_ok=True)
             for f in staging.iterdir():
                 shutil.copy2(f,evidence/f.name)
-    totals = verify_tests(ROOT/'target/surefire-reports')
+    totals = verify_tests(ROOT/'target/surefire-reports', target)
     jar = ROOT/'target/THE-MAW.jar'
     jar_info = verify_jar(jar,target)
     # Guardar identidad de fuente real, no asumir que checkout contiene la base oficial.

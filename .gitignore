@@ -1,36 +1,30 @@
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-.kotlin
 
-### IntelliJ IDEA ###
-.idea/
-*.iws
+# Maven
+/target/
+
+# IntelliJ IDEA
+/.idea/
 *.iml
-*.ipr
+/out/
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
+# Distribution packages
 /dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
+/release/
+/releases/
 
-### VS Code ###
-.vscode/
+# Local application data
+/consumption-personal/
 
-### Mac OS ###
+# Logs and temporary files
+*.log
+*.tmp
+__pycache__/
+
+# Private configuration
+.env
+.env.*
+!.env.example
+
+# Operating system files
 .DS_Store
+Thumbs.db
