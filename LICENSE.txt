@@ -1,0 +1,16 @@
+THE MAW — LICENCIA DE USO GRATUITO Y DERECHOS RESERVADOS
+Copyright © 2026 Arthych. Todos los derechos reservados.
+
+1. Alcance. Esta licencia se aplica al código, documentación y elementos gráficos propios de THE MAW sobre los que el titular pueda conceder derechos. No se aplica a materiales de terceros, que conservan sus licencias y avisos correspondientes. No constituye una licencia de código abierto.
+
+2. Permiso de uso. El titular concede a quien obtenga lícitamente una copia oficial una autorización gratuita, no exclusiva, de alcance mundial y por la duración de los derechos aplicables, para descargarla, instalarla y ejecutarla para sus propios fines personales, educativos o de uso profesional interno, y realizar las copias de respaldo necesarias para dichos fines. El permiso no autoriza revender el programa, cobrar por distribuirlo ni ofrecerlo como producto o servicio a terceros. Se permite compartir el enlace a su fuente oficial. El usuario conserva los derechos que le correspondan sobre sus propios datos y contenidos.
+
+3. Derechos reservados. Salvo autorización escrita del titular, las excepciones legales aplicables y los derechos que otorguen las licencias de terceros, no se autoriza la redistribución del programa propio por otros canales, la publicación de versiones modificadas, la incorporación de su código propio a otros productos, la modificación del código propio ni su explotación comercial como producto o servicio. No se concede licencia sobre signos distintivos salvo para identificar de manera veraz el software. La disponibilidad pública del código no supone una concesión general de derechos de reutilización. Las operaciones permitidas por los términos de la plataforma donde el titular publique el código quedan a salvo.
+
+4. Avisos. No se deben eliminar ni falsear avisos de autoría y licencias. Las condiciones de esta licencia no limitan la copia, modificación, redistribución u otros derechos concedidos por las licencias de fuentes, música, bibliotecas y componentes de terceros. Consultar AVISOS_TERCEROS.txt y los textos legales que acompañen a la distribución. Esta licencia no impone restricciones adicionales a los materiales CC BY ni sustituye las obligaciones de código fuente o avisos de las dependencias.
+
+5. Garantías y responsabilidad. En la medida permitida por la legislación aplicable, THE MAW se ofrece en su estado actual, sin prometer disponibilidad, compatibilidad universal ni ausencia de errores. El usuario debe conservar copias de sus datos. No se excluyen ni limitan derechos, garantías o responsabilidades que legalmente no puedan excluirse o limitarse, incluidos los derechos irrenunciables de los consumidores cuando correspondan.
+
+6. Incumplimiento. El permiso de uso del material propio puede terminar por incumplimiento material de estas condiciones, previa notificación y oportunidad razonable de subsanación cuando proceda. Esto no afecta los derechos concedidos separadamente por terceros ni las excepciones legales. Los derechos no concedidos expresamente se reservan al titular.
+
+7. Permisos adicionales. Para usos no incluidos en esta licencia, solicitar autorización escrita por el correo electrónico oficial: nico17valenciab@gmail.com.

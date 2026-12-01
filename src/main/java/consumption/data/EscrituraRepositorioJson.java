@@ -112,7 +112,7 @@ final class EscrituraRepositorioJson {
         if (temporal != null) try {
             Files.deleteIfExists(temporal);
         } catch (IOException ex) {
-            System.err.println(mensaje + temporal);
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
         }
     }
 }

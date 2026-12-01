@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.DiarioRestauracion;
 import consumption.data.GestorImagenes;
 import consumption.data.LimpiezaImagenes;
@@ -58,6 +59,7 @@ final class AccionesDatos {
         try {
             informe = LimpiezaImagenes.analizar();
         } catch (RuntimeException ex) {
+            if (!(ex instanceof IllegalArgumentException)) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             avisar(Alert.AlertType.ERROR, ex.getMessage());
             return;
         }
@@ -100,6 +102,7 @@ final class AccionesDatos {
                             + "\nCarpeta: " + LimpiezaImagenes.carpetaCuarentena()
                             + "\nPuedes restaurarlas manualmente con THE MAW cerrado.");
         } catch (RuntimeException ex) {
+            if (!(ex instanceof IllegalArgumentException)) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             avisar(Alert.AlertType.ERROR, ex.getMessage());
         }
     }
@@ -115,6 +118,7 @@ final class AccionesDatos {
             }
             Desktop.getDesktop().open(Rutas.BASE.toFile());
         } catch (IOException | SecurityException | UnsupportedOperationException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.CARPETA_DATOS, ex);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo abrir la carpeta: " + ex.getMessage()
                             + "\nRuta: " + Rutas.BASE);
@@ -128,11 +132,25 @@ final class AccionesDatos {
         File archivo = selector.showSaveDialog(ventana.get());
         if (archivo == null) return;
 
+        boolean iniciado = false;
         try {
+            var destino = RespaldoZip.prepararManual(archivo.toPath());
+            if (destino.existe()) {
+                Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                        "Reemplazar " + destino.archivo().getFileName() + "?", ButtonType.OK, ButtonType.CANCEL);
+                confirmar.setTitle("REEMPLAZAR ZIP");
+                confirmar.setHeaderText("REEMPLAZAR ZIP");
+                confirmar.initOwner(ventana.get());
+                confirmar.getDialogPane().getStylesheets().setAll(hojas.get());
+                Terminal.dialogo(confirmar, "REEMPLAZAR ZIP", "boton-accion", "REEMPLAZAR");
+                if (confirmar.showAndWait().filter(b -> b == ButtonType.OK).isEmpty()) return;
+            }
+            iniciado = true;
             repositorio.guardar(items);
-            RespaldoZip.crear(archivo.toPath());
+            RespaldoZip.crear(destino, destino.existe());
             avisar(Alert.AlertType.INFORMATION, "Respaldo guardado en " + archivo.getName());
         } catch (IOException | RuntimeException ex) {
+            if (iniciado) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RESPALDO, ex);
             avisar(Alert.AlertType.ERROR, "No se pudo crear el respaldo: " + ex.getMessage());
         }
     }
@@ -157,14 +175,17 @@ final class AccionesDatos {
     }
 
     void restaurarArchivo(Path archivo) {
+        boolean publicado = false;
         try {
             this.aviso.confirmarPendiente();
             ResultadoRestauracion resultado = restaurarConMetas(archivo);
             if (!resultado.restaurado()) return;
             Path copiaEmergencia = resultado.copia();
             final List<ItemConsumption> cargados;
+            final boolean numerados;
             try {
                 cargados = repositorio.cargar();
+                numerados = Numeracion.asignar(cargados);
             } catch (RuntimeException ex) {
                 revertirRestauracion(copiaEmergencia, ex);
                 return;
@@ -172,10 +193,13 @@ final class AccionesDatos {
             GestorImagenes.limpiarCache();
             items.clear();
             items.addAll(cargados);
-            if (Numeracion.asignar(items)) repositorio.guardar(items);
+            if (numerados) repositorio.guardar(items);
+            publicado = true;
             refrescar.run();
             avisar(Alert.AlertType.INFORMATION, "Respaldo restaurado: " + items.size() + " items.");
         } catch (IOException | RuntimeException ex) {
+            RegistroErrores.notificar(publicado ? RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT
+                    : RegistroErrores.Codigo.PERSISTENCIA_RESTAURACION, ex);
             avisar(Alert.AlertType.ERROR, "No se pudo completar la restauracion. "
                     + "Comprueba tus datos y la copia de emergencia antes de continuar: "
                     + ex.getMessage());
@@ -201,12 +225,14 @@ final class AccionesDatos {
     }
 
     private void revertirRestauracion(Path copiaEmergencia, RuntimeException causa) {
+        RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RESTAURACION, causa);
         String texto = "El respaldo no se pudo cargar (" + causa.getMessage()
                 + "). Se volvieron a poner tus datos anteriores.";
         try {
             RecuperacionDatos.revertir(copiaEmergencia);
             repositorio.cargar();
         } catch (IOException | RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_ROLLBACK, ex);
             texto = "El respaldo no se pudo cargar y tampoco se pudo volver al estado anterior ("
                     + ex.getMessage() + "). Tu copia de emergencia es "
                     + (copiaEmergencia == null ? "(no habia datos previos)" : copiaEmergencia.getFileName())
@@ -220,6 +246,7 @@ final class AccionesDatos {
         try {
             papelera.depurarVencidas();
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PAPELERA, ex);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo revisar la papelera: " + ex.getMessage());
             return;
@@ -260,19 +287,27 @@ final class AccionesDatos {
                 if (autorizados.isEmpty()) return;
                 papelera.recuperarConGeneros(entrada, items, repositorio, plan, autorizados.get());
             } catch (Exception ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PAPELERA, ex);
                 avisar(Alert.AlertType.ERROR, "No se completo RESTAURAR. Cierra THE MAW para evitar operaciones sobre datos posiblemente desactualizados: " + ex.getMessage());
                 javafx.application.Platform.exit();
                 return;
             }
             try { refrescar.run(); aviso.mostrar("REGISTRO RESTAURADO"); }
-            catch (RuntimeException ex) { avisar(Alert.AlertType.WARNING, "El registro se restauro, pero no se pudo actualizar la pantalla: " + ex.getMessage()); }
+            catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex); avisar(Alert.AlertType.WARNING, "El registro se restauro, pero no se pudo actualizar la pantalla: " + ex.getMessage()); }
             return;
         }
 
         int numeroEnPapelera = item.getNumero();
         boolean ocupado = items.stream().anyMatch(i -> i.getNumero() == item.getNumero());
-        if (ocupado || item.getNumero() <= 0)
-            item.setNumero(Numeracion.siguiente(items));
+        if (ocupado || item.getNumero() <= 0) {
+            try {
+                item.setNumero(Numeracion.siguiente(items));
+            } catch (IllegalStateException ex) {
+                avisar(Alert.AlertType.ERROR, ex.getMessage());
+                return;
+            }
+        }
 
         try {
             DiarioRestauracion.ejecutar(() -> {
@@ -283,6 +318,7 @@ final class AccionesDatos {
             });
             items.add(item);
         } catch (Exception ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PAPELERA, ex);
             item.setNumero(numeroEnPapelera);
             avisar(Alert.AlertType.ERROR,
                     "No se completo RESTAURAR. Cierra THE MAW para evitar operaciones "
@@ -294,6 +330,7 @@ final class AccionesDatos {
             refrescar.run();
             aviso.mostrar("REGISTRO RESTAURADO");
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
             avisar(Alert.AlertType.WARNING,
                     "El registro se restauro, pero no se pudo actualizar la pantalla: "
                             + ex.getMessage());

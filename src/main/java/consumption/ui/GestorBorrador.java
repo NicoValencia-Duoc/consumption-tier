@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.BorradorFormulario;
 
 import javafx.animation.PauseTransition;
@@ -32,11 +33,13 @@ final class GestorBorrador {
     void instalar(boolean usaGeneros, BooleanSupplier preguntar,
                   Predicate<BorradorFormulario.Datos> recuperar, Runnable marcarModificado,
                   Consumer<RuntimeException> avisar) {
+        boolean incompatible = false;
         try {
             Optional<BorradorFormulario.Datos> previo = BorradorFormulario.leer(tipo.get());
             if (previo.isPresent()) {
                 if (!usaGeneros && previo.get().generos != null) {
                     preservarBorrador = true;
+                    incompatible = true;
                     throw new IllegalStateException("BORRADOR DE GENEROS: requiere el modo nuevo.");
                 }
                 if (preguntar.getAsBoolean()) {
@@ -56,6 +59,7 @@ final class GestorBorrador {
             }
             capturarBorrador = true;
         } catch (RuntimeException ex) {
+            if (!incompatible && !(ex instanceof IllegalArgumentException)) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_BORRADOR, ex);
             preservarBorrador = true;
             avisar.accept(ex);
         }
@@ -69,6 +73,7 @@ final class GestorBorrador {
             try {
                 persistir.run();
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_BORRADOR, ex);
                 mensaje.accept("!! BORRADOR NO GUARDADO: " + ex.getMessage());
             }
         });
@@ -86,7 +91,7 @@ final class GestorBorrador {
                 persistir.run();
             } catch (RuntimeException ex) {
                 mensaje.accept("!! BORRADOR NO GUARDADO: " + ex.getMessage());
-                System.err.println("Borrador pendiente: " + ex.getMessage());
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_BORRADOR, ex);
             }
         }
     }
@@ -96,7 +101,7 @@ final class GestorBorrador {
         try {
             borrarSiNuevo();
         } catch (RuntimeException ex) {
-            System.err.println("No se pudo borrar el borrador ya guardado: " + ex.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_BORRADOR, ex);
         }
     }
 

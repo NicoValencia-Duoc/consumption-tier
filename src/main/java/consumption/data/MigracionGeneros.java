@@ -107,7 +107,7 @@ public final class MigracionGeneros {
     }
     private static void limpiar(Path archivo) {
         try { Files.deleteIfExists(archivo); }
-        catch (IOException ex) { System.err.println("Temporal pendiente: " + archivo); }
+        catch (IOException ex) { RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex); }
     }
     private static String sha256(byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }

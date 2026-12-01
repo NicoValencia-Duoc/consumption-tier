@@ -19,8 +19,9 @@ final class EscrituraCsv {
                     throw new IOException("Recuperacion pendiente");
                 }
                 Path archivo = validarDestino(destino);
-                Path temporal = Files.createTempFile(archivo.getParent(), "the-maw-export-", ".tmp");
+                Path temporal = null;
                 try {
+                    temporal = Files.createTempFile(archivo.getParent(), "the-maw-export-", ".tmp");
                     Files.writeString(temporal, csv, StandardCharsets.UTF_8);
                     validarDestino(archivo);
                     try {
@@ -29,8 +30,11 @@ final class EscrituraCsv {
                     } catch (AtomicMoveNotSupportedException ex) {
                         Files.move(temporal, archivo, StandardCopyOption.REPLACE_EXISTING);
                     }
+                } catch (IOException | RuntimeException ex) {
+                    RegistroErrores.notificar(RegistroErrores.Codigo.EXPORTACION_CSV, ex);
+                    throw ex;
                 } finally {
-                    Files.deleteIfExists(temporal);
+                    if (temporal != null) Files.deleteIfExists(temporal);
                 }
                 return null;
             });

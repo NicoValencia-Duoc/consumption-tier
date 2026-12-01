@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.ExportadorFichaPng;
 import consumption.data.GestorImagenes;
 import consumption.model.Estado;
@@ -92,7 +93,8 @@ public class PaginaDetalle extends VBox{
 
         String conQuien = item.getConQuien();
         Label tituloComentario = new Label(conQuien.isEmpty()
-                ? "COMENTARIO.LOG" : "COMENTARIO.LOG · CON " + conQuien.toUpperCase(Locale.ROOT));        tituloComentario.getStyleClass().add("subtitulo");
+                ? "COMENTARIO.LOG" : "COMENTARIO.LOG · CON " + conQuien.toUpperCase(Locale.ROOT));
+        tituloComentario.getStyleClass().add("subtitulo");
 
         comentario = new TextArea(item.getComentario());
         comentario.setWrapText(true);
@@ -123,6 +125,7 @@ public class PaginaDetalle extends VBox{
                 alGuardar.run();
                 aviso.setText("GUARDADO");
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
                 item.setComentario(comentarioAnterior);
                 aviso.setText("NO SE PUDO GUARDAR");
             }
@@ -236,6 +239,7 @@ public class PaginaDetalle extends VBox{
                     avance.setValor(porcentajeAnterior);
                     avisoAvance.setText(ex.getMessage());
                 } catch (RuntimeException ex) {
+                    RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
                     item.setPorcentaje(porcentajeAnterior);
                     item.setFechaUltimoAvance(actividadAnterior);
                     avance.setValor(porcentajeAnterior);

@@ -6,6 +6,7 @@ import consumption.model.ItemConsumption;
 import consumption.model.Juego;
 import consumption.model.Libro;
 import consumption.model.MetasMensuales;
+import consumption.model.Numeracion;
 import consumption.model.Pelicula;
 import consumption.model.ReferenciaGenero;
 import consumption.model.Serie;
@@ -184,7 +185,7 @@ public class RepositorioJson {
                 Files.deleteIfExists(temporal);
             }
             catch (IOException ex) {
-                System.err.println("Temporal pendiente: " + temporal);
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
             }
         }
     }
@@ -574,6 +575,24 @@ public class RepositorioJson {
         } catch (IOException ex) { throw new IllegalStateException("No se pudo conservar metas mensuales.", ex); }
     }
 
+    static void comprobarNumeracionLegado(JsonObject raiz) throws IOException {
+        RepositorioJson lector = new RepositorioJson();
+        List<ItemConsumption> items = new ArrayList<>();
+        lector.leerCategoria(raiz, "juegos", Juego.class, items);
+        lector.leerCategoria(raiz, "libros", Libro.class, items);
+        lector.leerCategoria(raiz, "peliculas", Pelicula.class, items);
+        lector.leerCategoria(raiz, "series", Serie.class, items);
+        comprobarNumeracionRespaldo(items);
+    }
+
+    private static void comprobarNumeracionRespaldo(List<ItemConsumption> items) throws IOException {
+        try {
+            Numeracion.comprobarAsignacion(items);
+        } catch (IllegalStateException ex) {
+            throw new IOException(ex.getMessage(), ex);
+        }
+    }
+
     static byte[] prepararRespaldoGeneros(byte[] bytes) throws IOException {
         FormatoMetasMensuales.validarRespaldo(bytes);
         RepositorioJson lector = paraGeneros();
@@ -583,6 +602,7 @@ public class RepositorioJson {
         BibliotecaGeneros nueva = FormatoGeneros.leerBiblioteca(raiz);
         List<ItemConsumption> items = new ArrayList<>();
         for (String categoria : CATEGORIAS) lector.leerCategoriaGeneros(raiz, categoria, nueva, items);
+        comprobarNumeracionRespaldo(items);
         return plan.isPresent() ? (raiz.has(FormatoMetasMensuales.CLAVE) ? FormatoMetasMensuales.serializar(raiz) : lector.gson.toJson(raiz).getBytes(StandardCharsets.UTF_8)) : bytes.clone();
     }
 

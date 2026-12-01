@@ -222,6 +222,9 @@ class RenderizadorFichaTest {
             Path duro = Files.createLink(carpeta.resolve(UUID.randomUUID() + ".png"), externo);
             assertNull(PortadaFicha.leerPortada(carpeta, enlace.getFileName().toString()));
             assertNull(PortadaFicha.leerPortada(carpeta, duro.getFileName().toString()));
+            System.out.println("Subcasos enlaces Unix ejecutados.");
+        } else {
+            System.out.println("Subcasos enlaces NO EJECUTADOS: sistema sin vista de atributos unix.");
         }
         Path grande = carpeta.resolve(UUID.randomUUID() + ".png");
         Files.write(grande, new byte[5 * 1024 * 1024 + 1]);

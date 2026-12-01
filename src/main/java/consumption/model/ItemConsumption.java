@@ -189,7 +189,7 @@ public abstract class ItemConsumption {
     }
 
     public void setNota(double n) {
-        if (n < 0 || n > 10) throw new IllegalArgumentException("La nota debe estar entre 0 y 10");
+        if (!Double.isFinite(n) || n < 0 || n > 10) throw new IllegalArgumentException("La nota debe estar entre 0 y 10");
         this.nota = n;
     }
 
@@ -199,7 +199,7 @@ public abstract class ItemConsumption {
     }
 
     public void setPorcentaje(double p) {
-        if (p < 0 || p > getPorcentajeMaximo()){
+        if (!Double.isFinite(p) || p < 0 || p > getPorcentajeMaximo()){
             throw new IllegalArgumentException("El porcentaje de avance debe estar entre 0 y " + (int) getPorcentajeMaximo() + ".");
         }
         this.porcentaje = p;
@@ -274,7 +274,7 @@ public abstract class ItemConsumption {
         if (valor == null) {
             mapa().remove(nombre);
         } else {
-            if (valor < 0 || valor > 10) {
+            if (!Double.isFinite(valor) || valor < 0 || valor > 10) {
                 throw new IllegalArgumentException(nombre + " debe estar entre 0 y 10.");
             }
             mapa().put(nombre, valor);

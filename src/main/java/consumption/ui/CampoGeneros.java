@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.RepositorioJson;
 import consumption.model.AmbitoGenero;
 import consumption.model.BibliotecaGeneros;
@@ -123,17 +124,23 @@ final class CampoGeneros extends VBox {
     private void agregarEntrada(boolean permitirCrear) {
         String texto = entrada.getText().strip();
         if (NombreGenero.clave(texto).isEmpty()) return;
+        boolean operacion = false;
+        boolean publicado = false;
         try {
             var existentes = coincidencias();
             TagGenero tag;
             if (!existentes.isEmpty()) tag = existentes.getFirst();
             else if (permitirCrear) {
+                operacion = true;
                 tag = repositorio.altaGenero(ambito, texto, items);
+                publicado = true;
                 notificarBiblioteca();
             }
             else return;
             agregar(tag);
         } catch (RuntimeException ex) {
+            if (publicado) RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
+            else if (operacion && !(ex instanceof IllegalArgumentException)) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GENEROS, ex);
             mensaje.setText("!! " + ex.getMessage());
         }
     }
@@ -153,7 +160,7 @@ final class CampoGeneros extends VBox {
             alCambiarBiblioteca.run();
         }
         catch (RuntimeException ex) {
-            System.err.println("Biblioteca guardada; fallo de refresco: " + ex.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
         }
     }
 
@@ -257,12 +264,14 @@ final class CampoGeneros extends VBox {
             Button si = boton("SI", true);
             Button no = boton("NO", false);
             si.setOnAction(e -> {
+                boolean publicado = false;
                 try {
                     if (!repositorio.bibliotecaGeneros().uso(ambito, tag.id(), items).equals(uso)) {
                         refrescar();
                         return;
                     }
                     repositorio.bajaGenero(ambito, tag.id(), items);
+                    publicado = true;
                     seleccion.remove(tag.id());
                     confirmar = null;
                     mensaje.setText("");
@@ -270,6 +279,8 @@ final class CampoGeneros extends VBox {
                     alCambiar.run();
                     notificarBiblioteca();
                 } catch (RuntimeException ex) {
+                    if (publicado) RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
+                    else if (!(ex instanceof IllegalArgumentException)) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GENEROS, ex);
                     mensaje.setText("!! " + ex.getMessage());
                 }
             });

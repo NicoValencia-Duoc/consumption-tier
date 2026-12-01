@@ -1,0 +1,386 @@
+THE MAW — AVISOS DE TERCEROS
+Preparación documental A2 · base interna 1.0.0 / OpenJFX 21.0.6
+NO ES UNA AUTORIZACIÓN DE PUBLICACIÓN NI UN INVENTARIO FINAL DE DISTRIBUCIÓN.
+
+1. Alcance
+La licencia propia LICENSE.txt no sustituye las licencias de terceros. Los
+textos se preparan para la base actual; deben acompañar efectivamente a cada
+artefacto distribuido según sus obligaciones. Los 24 documentos legales acreditados están incluidos en el JAR interno;
+el BAT está preparado para copiarlos al paquete, pero no se ha ejecutado
+ni verificado en Windows. Verificar los textos exactos y el
+código fuente correspondiente por proveedor, plataforma y edición antes de
+publicar. No se certifica ausencia de vulnerabilidades.
+
+2. Iconos y material propio
+Según declaración D01 del titular, los cinco PNG (icono-app, juego, libro,
+pelicula y serie) y portable/icono.ico son propios. No hay comprobación
+independiente de titularidad. No se alteraron los binarios.
+
+3. Tipografías — avisos completos SIL OFL 1.1
+Orbitron Regular/Bold v2.001; Rajdhani Regular/Bold v1.201;
+Share Tech Mono Regular v1.003. Avisos cotejados en 2.65 con metadatos de los
+TTF y los textos de Google Fonts. Se conservan las cinco fuentes sin cambios.
+El OFL.txt histórico del classpath se conserva sin cambios por J-B; los avisos
+completos se incorporan aquí, fuera de los recursos de ejecución.
+Fuentes de referencia:
+https://github.com/google/fonts/blob/main/ofl/orbitron/OFL.txt
+https://github.com/google/fonts/blob/main/ofl/rajdhani/OFL.txt
+https://github.com/google/fonts/blob/main/ofl/sharetechmono/OFL.txt
+
+--- Orbitron ---
+Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+--- Rajdhani ---
+Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+--- Share Tech Mono ---
+Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+4. Dependencias de ejecución actuales
+OpenJFX 21.0.6, módulos base, controls, graphics, media y swing:
+GPLv2 con Classpath Exception y avisos adicionales. En el JAR Linux de
+referencia las 21 bibliotecas nativas coinciden con el SDK recuperado.
+Los 21 textos del SDK aplicables a estos cinco módulos se conservan íntegros
+por módulo en licencias/OpenJFX-21.0.6/ (LICENSE, ASSEMBLY_EXCEPTION,
+ADDITIONAL_LICENSE_INFO y avisos específicos JPEG, Mesa, DirectShow,
+GLib, GStreamer y LibFFI). La presencia de un aviso en el SDK no demuestra
+que todos sus componentes estén empaquetados en todas las plataformas.
+Fuente de referencia: https://gluonhq.com/products/javafx/
+Gson 2.10.1: Apache 2.0, texto estándar en licencias/Apache-2.0.txt.
+Referencia: https://github.com/google/gson/blob/gson-parent-2.10.1/LICENSE
+Faltan la comprobación de NOTICE/copyright exactos de esa distribución,
+la autenticación completa de artefactos y las obligaciones de fuente.
+JUnit 5.11.4 (EPL 2.0) y plugins Maven (Surefire 3.5.2, entre otros)
+son infraestructura de pruebas/construcción, no se presentan como componentes
+runtime del JAR. Los inventarios completos y avisos del runtime final se
+verificarán por plataforma. Se conserva la configuración de dependencias y filtros Shade; cambia el nombre del JAR y se incluyen los avisos propios en sus recursos.
+
+5. Música efectivamente incluida — candidato interno, 12 grabaciones
+Grabaciones intactas; solo se han renombrado archivos nuevos para el catálogo.
+Las licencias externas prevalecen. La inclusión no acredita titularidad ni
+permiso de publicación; Bounty queda expresamente condicionado.
+
+the_dotted_line.mp3 | The Dotted Line | PC-ONE | CC BY 4.0 — https://freemusicarchive.org/music/PC-ONE/Division/The_Dotted_Line/ — https://creativecommons.org/licenses/by/4.0/
+Estado: ID3 BY4 + ficha FMA Attribution; bytes sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+bounty_at_corpo_plaza.mp3 | Bounty at Corpo Plaza (instrumental) | manylegs | CC BY; versión no acreditada — https://freemusicarchive.org/music/manylegs/outtakes-and-instrumentals/bounty-at-corpo-plaza-instrumental/ — SOLO CANDIDATO INTERNO; distribución pendiente
+Estado: FMA álbum CC BY y filtro comercial/remix; ficha individual 403; Bandcamp mismo álbum derechos reservados; aclaración necesaria
+Modificaciones de audio: ninguna.
+
+system_warning.mp3 | system warning | wekont | CC BY 4.0 — https://freemusicarchive.org/index.php/music/wekont/single/system-warning/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+technological_integration.mp3 | Technological Integration (La Integración de la Tecnología) | David J. Barrios | CC BY 4.0 — https://freemusicarchive.org/index.php/music/david-j-barrios/single/technological-integration-la-integracion-de-la-tecnologia-cyberpunk-darksynth-metal-instrumental/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+the_collective.mp3 | The Collective | JMHBM (Johnathon M. Horner / Beat Mekanik) | CC BY 4.0 — https://freemusicarchive.org/index.php/music/beat-mekanik/single/the-collective/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+electric_eyes.mp3 | Electric Eyes | Elijah_K | CC BY 4.0 — https://freemusicarchive.org/index.php/music/elijah-k/single/electric-eyesmp3/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+midnight.mp3 | Midnight | JMHBM | CC BY 4.0 — https://freemusicarchive.org/music/beat-mekanik/euphoria/midnight-11/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+faded.mp3 | Faded | Alex Keston | CC0 1.0 — https://freemusicarchive.org/music/alex-keston/single/faded-2/ — https://creativecommons.org/publicdomain/zero/1.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+distressed.mp3 | Distressed | Tommaso Croce (Jangwa / Dilating Times) | CC BY 4.0 — https://freemusicarchive.org/music/Dilating_Times/ambients/distressed/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+deep.mp3 | Deep | Noisy Oyster | CC BY 4.0 — https://freemusicarchive.org/index.php/music/noisy-oyster/single/deep-4/ — https://creativecommons.org/licenses/by/4.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+hypercube.mp3 | Hypercube | Koi-discovery | CC0 1.0 — https://freemusicarchive.org/music/koi-discovery/hypercube/hypercube/ — https://creativecommons.org/publicdomain/zero/1.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+death_scene.mp3 | DEATH SCENE | Pablo Perez | CC0 1.0 — https://freemusicarchive.org/music/pablo-perez/single/death-scene/ — https://creativecommons.org/publicdomain/zero/1.0/
+Estado: Ficha individual FMA indexada: licencia explícita; bytes locales sin cotejo remoto
+Modificaciones de audio: ninguna.
+
+Las cinco grabaciones originales retiradas siguen en el respaldo histórico;
+Psyche conserva su conflicto BY-NC-SA 3.0 / BY-NC-ND 4.0 sin resolución.
+
+6. Puertas pendientes de distribución
+A04 derechos y avisos; A07 SBOM, escaneo de vulnerabilidades, obligaciones
+de fuente y avisos por artefacto. J2 21.0.13.1 aplazada expresamente a F5–F6
+(0/16 artefactos mínimos). A03/A06 conservadas. Reproducción MP3 positiva,
+autenticación remota, Bounty y certificación por plataforma pendientes.
+No distribuir todavía. El BAT prepara la copia de avisos; no ensayado en Windows.

@@ -80,8 +80,14 @@ class MetasPersistenciaTest {
     }
     private Path zip(String nombre) throws IOException {
         Path p = Rutas.BASE.resolve(nombre);
-        RespaldoZip.crear(p);
-        return p;
+        Path externo = Rutas.BASE.getParent().resolve("ensayo-" + nombre);
+        try {
+            RespaldoZip.crear(externo);
+            Files.move(externo, p);
+            return p;
+        } finally {
+            Files.deleteIfExists(externo);
+        }
     }
     private byte[] contenido(Path p, String n) throws IOException {
         try (var z = new ZipFile(p.toFile())) {

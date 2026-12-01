@@ -115,6 +115,7 @@ public final class RecuperacionDatos {
                     throw new IOException("Categoria invalida: " + nombre);
                 }
             }
+            RepositorioJson.comprobarNumeracionLegado(objeto);
         } catch (RuntimeException ex) {
             throw new IOException("JSON no legible en respaldo.", ex);
         }

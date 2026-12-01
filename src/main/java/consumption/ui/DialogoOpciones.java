@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.Preferencias;
 import consumption.data.RepositorioJson;
 
@@ -48,28 +49,32 @@ public final class DialogoOpciones {
         tabla.setSelected(preferencias.isTablaCompacta());
         tabla.setOnAction(e -> {
             boolean anterior = preferencias.isTablaCompacta();
+            boolean publicado = false;
             try {
                 preferencias.setTablaCompacta(tabla.isSelected());
                 preferencias.guardar();
+                publicado = true;
                 refrescarPagina.run();
             } catch (RuntimeException ex) {
                 preferencias.setTablaCompacta(anterior);
                 tabla.setSelected(anterior);
-                errorGuardado(propietario, hojas, ex);
+                errorGuardado(propietario, hojas, ex, publicado);
             }
         });
         CheckBox tarjetas = new CheckBox("TARJETAS COMPACTAS EN INICIO");
         tarjetas.setSelected(preferencias.isTarjetasCompactas());
         tarjetas.setOnAction(e -> {
             boolean anterior = preferencias.isTarjetasCompactas();
+            boolean publicado = false;
             try {
                 preferencias.setTarjetasCompactas(tarjetas.isSelected());
                 preferencias.guardar();
+                publicado = true;
                 refrescarPagina.run();
             } catch (RuntimeException ex) {
                 preferencias.setTarjetasCompactas(anterior);
                 tarjetas.setSelected(anterior);
-                errorGuardado(propietario, hojas, ex);
+                errorGuardado(propietario, hojas, ex, publicado);
             }
         });
 
@@ -115,7 +120,9 @@ public final class DialogoOpciones {
                 return;
             }
             limpiarGlitch.stop();
-            if (glitchActual[0] != null) { glitchActual[0].stop(); System.err.println("STOP gen="+generacion[0]); }
+            if (glitchActual[0] != null) {
+                glitchActual[0].stop();
+            }
             final int gen = ++generacion[0];
             porcentaje.getStyleClass().remove("opciones-valor-glitch");
             porcentaje.getStyleClass().add("opciones-valor-glitch");
@@ -132,7 +139,6 @@ public final class DialogoOpciones {
                     if (gen != generacion[0]) { stop(); return; }
                     if (ultimo < 0) { ultimo = efectivo; return; }
                     if (efectivo - ultimo < esperas[paso] * 1_000_000L) return;
-                    System.err.println("F07 gen="+gen+" paso="+paso+" pulso="+now+" efectivo="+efectivo+" intervalo="+(efectivo-ultimo));
                     if (paso == 0) {
                         porcentaje.setText(valor + " %");
                         porcentaje.setOpacity(1);
@@ -145,18 +151,15 @@ public final class DialogoOpciones {
                         porcentaje.setEffect(null);
                         porcentaje.getStyleClass().remove("opciones-valor-glitch");
                         stop();
-                        System.err.println("END gen="+gen+" x="+porcentaje.getTranslateX()+" opacity="+porcentaje.getOpacity()+" effect="+porcentaje.getEffect()+" fill="+porcentaje.getTextFill()+" classes="+porcentaje.getStyleClass());
                     }
                 }
             };
-            long inicioRefresco = System.nanoTime();
             refrescarEscala.run();
             refrescarPagina.run();
             if (dialogo.getDialogPane().getScene() != null) {
                 dialogo.getDialogPane().getStylesheets().setAll(
                         ((Scene) propietario.getScene()).getStylesheets());
             }
-            System.err.println("F07 refresh ms=" + (System.nanoTime()-inicioRefresco)/1e6);
             AnimationTimer secuencia = glitchActual[0];
             javafx.application.Platform.runLater(() -> {
                 if (glitchActual[0] == secuencia) {
@@ -301,6 +304,12 @@ public final class DialogoOpciones {
     }
 
     private static void errorGuardado(Window propietario, List<String> hojas, RuntimeException ex) {
+        errorGuardado(propietario, hojas, ex, false);
+    }
+
+    private static void errorGuardado(Window propietario, List<String> hojas, RuntimeException ex, boolean publicado) {
+        RegistroErrores.notificar(publicado ? RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT
+                : RegistroErrores.Codigo.PERSISTENCIA_PREFERENCIAS, ex);
         Alert error = new Alert(Alert.AlertType.ERROR,
                 "No se guardaron los cambios de OPCIONES. Se ha restaurado el valor anterior. "
                         + ex.getMessage(), ButtonType.CLOSE);

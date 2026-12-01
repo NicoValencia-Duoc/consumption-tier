@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.AbandonoAutomatico;
 import consumption.data.EliminacionTransaccional;
 import consumption.data.Papelera;
@@ -172,12 +173,12 @@ public class VentanaPrincipal extends VBox {
             avisosAbandono.removeFirst();
         } catch (RuntimeException ex) {
             dialogoAbandono = null;
-            System.err.println("No se pudo mostrar el aviso de abandono: " + ex);
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
         }
     }
 
     private void errorPresentacionAbandono(RuntimeException ex, int cantidad) {
-        System.err.println("Error al actualizar abandono: " + ex);
+        RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
         encolarAvisoAbandono(NotificacionAbandono.errorPresentacion(cantidad));
     }
 
@@ -191,7 +192,7 @@ public class VentanaPrincipal extends VBox {
             preferencias.marcarRechazadosVistos(huella);
             preferencias.guardar();
         } catch (RuntimeException ex) {
-            System.err.println("No se pudo guardar el estado del aviso de integridad: " + ex.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PREFERENCIAS, ex);
         }
     }
 
@@ -287,10 +288,9 @@ public class VentanaPrincipal extends VBox {
 
     private void resultadoAbandono(AbandonoAutomatico.Resultado resultado) {
         if (!resultado.anomalias().isEmpty())
-            System.err.println("Fechas de actividad incompatibles: " + resultado.anomalias());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_ABANDONO, null);
         if (resultado.error() != null)
-            System.err.println("Error de abandono automatico: " + resultado.error()
-                    + "; recuperacion incierta: " + resultado.recuperacionIncierta());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_ABANDONO, null);
         if (resultado.confirmados().isEmpty() || contenido.getChildren().isEmpty()) {
             encolarAvisoAbandono(NotificacionAbandono.de(resultado));
             return;
@@ -477,6 +477,7 @@ public class VentanaPrincipal extends VBox {
             mostrar(pestanaActual);
             aviso.mostrar(ReglasAcciones.textoAviso(Transicion.EMPEZAR));
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
             avisar(Alert.AlertType.WARNING,
                     "El cambio de estado se guardo correctamente, pero no se pudo "
                             + "completar la actualizacion de pantalla: " + ex.getMessage());
@@ -512,6 +513,7 @@ public class VentanaPrincipal extends VBox {
         try {
             operacionesRegistros.alternarFavoritosEnLote(lote);
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo guardar el lote de favoritos. Se restauraron los estados anteriores: "
                             + ex.getMessage());
@@ -522,6 +524,7 @@ public class VentanaPrincipal extends VBox {
         try {
             operacionesRegistros.alternarFavorito(item);
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo guardar el favorito. Se restauro su estado anterior: "
                             + ex.getMessage());
@@ -540,6 +543,7 @@ public class VentanaPrincipal extends VBox {
         try {
             mostrar(pestanaActual);
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
             avisar(Alert.AlertType.WARNING,
                     "El registro se guardo correctamente, pero no se pudo "
                             + "actualizar la pantalla: " + ex.getMessage());
@@ -570,6 +574,7 @@ public class VentanaPrincipal extends VBox {
         try {
             nuevosIds = EliminacionTransaccional.ejecutar(items, lote, repositorio, papelera);
         } catch (Exception ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_ELIMINACION, ex);
             avisar(Alert.AlertType.ERROR,
                     "No se completo la eliminacion. Si persiste el problema, "
                             + "cierra THE MAW antes de realizar otras operaciones: " + ex.getMessage());
@@ -578,6 +583,7 @@ public class VentanaPrincipal extends VBox {
         try {
             mostrar(pestanaActual);
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
             avisar(Alert.AlertType.WARNING,
                     "Los registros se eliminaron, pero no se pudo actualizar la pantalla: "
                             + ex.getMessage());
@@ -590,6 +596,7 @@ public class VentanaPrincipal extends VBox {
                         if (!operacionesRegistros.deshacer(lote, nuevosIds,
                                 getScene().getWindow(), hojas())) return;
                     } catch (Exception ex) {
+                        RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PAPELERA, ex);
                         avisar(Alert.AlertType.ERROR,
                                 "No se completo DESHACER. Cierra THE MAW para evitar operaciones "
                                         + "sobre datos posiblemente desactualizados: " + ex.getMessage());
@@ -600,6 +607,7 @@ public class VentanaPrincipal extends VBox {
                         recuperacionCompletada();
                         aviso.mostrar(ReglasAcciones.textoRestaurado(lote.size()));
                     } catch (RuntimeException ex) {
+                        RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
                         avisar(Alert.AlertType.WARNING,
                                 "Los registros se recuperaron, pero no se pudo actualizar la pantalla: "
                                         + ex.getMessage());
@@ -618,6 +626,7 @@ public class VentanaPrincipal extends VBox {
             avisar(Alert.AlertType.ERROR, ex.getMessage());
             return;
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             avisar(Alert.AlertType.ERROR,
                     "No se pudo guardar el cambio de estado. Se restauro el estado anterior: "
                             + ex.getMessage());
@@ -640,6 +649,7 @@ public class VentanaPrincipal extends VBox {
                 if (transicion == Transicion.ABANDONAR) acciones.abandonar(vigente(item, numero));
             }
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
             avisar(Alert.AlertType.WARNING,
                     "El cambio de estado se guardo correctamente, pero no se pudo "
                             + "completar la actualizacion de pantalla: " + ex.getMessage());

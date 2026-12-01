@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.GestorImagenes;
 import consumption.data.Rutas;
 import consumption.model.ItemConsumption;
@@ -100,7 +101,7 @@ final class PortadaFormulario {
         try {
             Files.deleteIfExists(imagenTemporalPortapapeles);
         } catch (IOException ex) {
-            System.err.println("No se pudo eliminar portada temporal: " + ex.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
         }
         imagenTemporalPortapapeles = null;
     }
@@ -138,7 +139,7 @@ final class PortadaFormulario {
                 try {
                     Files.deleteIfExists(anterior);
                 } catch (IOException ex) {
-                    System.err.println("No se pudo eliminar temporal anterior: " + ex.getMessage());
+                    RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
                 }
             }
         } catch (IOException | IllegalArgumentException ex) {
@@ -146,9 +147,11 @@ final class PortadaFormulario {
                 try {
                     Files.deleteIfExists(temporal);
                 } catch (IOException limpieza) {
-                    System.err.println("No se pudo limpiar el temporal del portapapeles: " + limpieza.getClass().getSimpleName());
+                    if (ex instanceof IOException) ex.addSuppressed(limpieza);
+                    else RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, limpieza);
                 }
             }
+            if (ex instanceof IOException) RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             throw new IllegalArgumentException("No se pudo pegar la imagen: " + ex.getMessage(), ex);
         }
     }

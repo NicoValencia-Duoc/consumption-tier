@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleProperty;
@@ -32,6 +33,7 @@ public class ReproductorMusica {
     private int indice = -1;
     private int fallosSeguidos = 0;
     private MediaPlayer jugador;
+    private final java.util.function.Function<URL, MediaPlayer> abrirMedio;
 
     private final StringProperty titulo = new SimpleStringProperty("THE MAW EN SILENCIO");
     private final BooleanProperty sonando = new SimpleBooleanProperty(false);
@@ -40,6 +42,11 @@ public class ReproductorMusica {
     private final StringProperty tiempo = new SimpleStringProperty("");
 
     public ReproductorMusica() {
+        this(url -> new MediaPlayer(new Media(url.toExternalForm())));
+    }
+
+    ReproductorMusica(java.util.function.Function<URL, MediaPlayer> abrirMedio) {
+        this.abrirMedio = java.util.Objects.requireNonNull(abrirMedio);
         pistas.addAll(leerLista());
         volumen.addListener((obs, antes, ahora) -> {
             if (jugador != null) jugador.setVolume(ahora.doubleValue());
@@ -106,8 +113,8 @@ public class ReproductorMusica {
     }
 
     public void detener() {
-        detenerJugador();
-        sonando.set(false);
+        try { detenerJugador(); }
+        finally { sonando.set(false); }
     }
 
     private void reproducirActual() {
@@ -117,7 +124,7 @@ public class ReproductorMusica {
             URL url = ReproductorMusica.class.getResource(CARPETA + pista.archivo());
             if (url == null) throw new IOException("No se encontro " + pista.archivo());
 
-            MediaPlayer nuevo = new MediaPlayer(new Media(url.toExternalForm()));
+            MediaPlayer nuevo = abrirMedio.apply(url);
             jugador = nuevo;
             nuevo.setVolume(volumen.get());
             nuevo.setOnPlaying(() -> {
@@ -135,7 +142,10 @@ public class ReproductorMusica {
                 if (jugador == nuevo) siguiente();
             });
             nuevo.setOnError(() -> {
-                if (jugador == nuevo) alFallar();
+                if (jugador == nuevo) {
+                    RegistroErrores.notificar(RegistroErrores.Codigo.AUDIO_MUSICA_REPRODUCCION, nuevo.getError());
+                    alFallar();
+                }
             });
             nuevo.setOnReady(() -> actualizarProgreso(nuevo));
             nuevo.currentTimeProperty().addListener((obs, antes, ahora) -> actualizarProgreso(nuevo));
@@ -144,6 +154,7 @@ public class ReproductorMusica {
             titulo.set(pista.textoCompleto().toUpperCase(Locale.ROOT));
             sonando.set(false);
         } catch (Exception e) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.AUDIO_MUSICA_APERTURA, e);
             alFallar();
         }
     }
@@ -185,15 +196,30 @@ public class ReproductorMusica {
         progreso.set(0);
         tiempo.set("");
         if (jugador == null) return;
-        jugador.setOnEndOfMedia(null);
-        jugador.setOnError(null);
-        jugador.setOnPlaying(null);
-        jugador.setOnPaused(null);
-        jugador.setOnStopped(null);
-        jugador.setOnReady(null);
-        jugador.stop();
-        jugador.dispose();
+        MediaPlayer anterior = jugador;
         jugador = null;
+        liberarJugador(() -> {
+            anterior.setOnEndOfMedia(null);
+            anterior.setOnError(null);
+            anterior.setOnPlaying(null);
+            anterior.setOnPaused(null);
+            anterior.setOnStopped(null);
+            anterior.setOnReady(null);
+        }, anterior::stop, anterior::dispose);
+    }
+
+    static void liberarJugador(Runnable desvincular, Runnable detener, Runnable liberar) {
+        Throwable fallo = null;
+        for (Runnable accion : List.of(desvincular, detener, liberar)) {
+            try { accion.run(); }
+            catch (RuntimeException | Error ex) {
+                if (fallo == null) fallo = ex;
+                else if (fallo != ex) fallo.addSuppressed(ex);
+            }
+        }
+        if (fallo != null) RegistroErrores.notificar(RegistroErrores.Codigo.AUDIO_MUSICA_CIERRE, fallo);
+        if (fallo instanceof RuntimeException ex) throw ex;
+        if (fallo instanceof Error ex) throw ex;
     }
 
     private void barajar() {
@@ -208,7 +234,7 @@ public class ReproductorMusica {
     private static List<Pista> leerLista() {
         List<Pista> lista = new ArrayList<>();
         try (InputStream in = ReproductorMusica.class.getResourceAsStream(CARPETA + "lista.txt")) {
-            if (in == null) return lista;
+            if (in == null) { RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_MUSICA, null); return lista; }
             BufferedReader lector = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String linea;
             while ((linea = lector.readLine()) != null) {
@@ -218,7 +244,7 @@ public class ReproductorMusica {
                 if (!pista.archivo().isEmpty()) lista.add(pista);
             }
         } catch (IOException e) {
-            System.err.println("No se pudo leer la lista de musica: " + e.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_MUSICA, e);
         }
         return lista;
     }

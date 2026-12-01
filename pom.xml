@@ -6,7 +6,7 @@
 
     <groupId>consumption</groupId>
     <artifactId>ProyectoConsumption</artifactId>
-    <version>0.9.8.3.1</version>
+    <version>1.0.0</version>
     <name>THE MAW</name>
 
     <properties>
@@ -50,6 +50,19 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <includes>
+                    <include>LICENSE.txt</include>
+                    <include>AVISOS_TERCEROS.txt</include>
+                    <include>licencias/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -93,7 +106,7 @@
                             <goal>shade</goal>
                         </goals>
                         <configuration>
-                            <finalName>consumption-app</finalName>
+                            <finalName>THE-MAW</finalName>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">

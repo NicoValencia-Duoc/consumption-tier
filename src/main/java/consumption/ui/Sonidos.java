@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
@@ -168,16 +169,38 @@ public final class Sonidos {
         if (!Efectos.sonidosPermitidos() || !vigente.getAsBoolean()) return;
         HILO.execute(() -> {
             if (!vigente.getAsBoolean()) return;
-            try {
-                AudioFormat formato = new AudioFormat(TASA, 16, 1, true, false);
-                Clip clip = AudioSystem.getClip();
-                clip.open(formato, datos, 0, datos.length);
-                clip.addLineListener(evento -> {
-                    if (evento.getType() == LineEvent.Type.STOP) clip.close();
-                });
-                if (vigente.getAsBoolean()) clip.start();
-                else clip.close();
-            } catch (Exception | LinkageError ex) {}
+            reproducirClip(datos, vigente, AudioSystem::getClip);
         });
     }
+
+    static void reproducirClip(byte[] datos, BooleanSupplier vigente, java.util.concurrent.Callable<Clip> adquirir) {
+        Clip clip = null;
+        java.util.concurrent.atomic.AtomicBoolean cerrado = new java.util.concurrent.atomic.AtomicBoolean();
+        RegistroErrores.Codigo codigo = RegistroErrores.Codigo.AUDIO_CLIP_APERTURA;
+        try {
+            AudioFormat formato = new AudioFormat(TASA, 16, 1, true, false);
+            clip = adquirir.call();
+            Clip actual = clip;
+            actual.open(formato, datos, 0, datos.length);
+            actual.addLineListener(evento -> {
+                if (evento.getType() == LineEvent.Type.STOP) cerrarClip(actual, cerrado, null);
+            });
+            codigo = RegistroErrores.Codigo.AUDIO_CLIP_REPRODUCCION;
+            if (vigente.getAsBoolean()) actual.start();
+            else cerrarClip(actual, cerrado, null);
+        } catch (Exception | LinkageError ex) {
+            if (clip != null) cerrarClip(clip, cerrado, ex);
+            RegistroErrores.notificar(codigo, ex);
+        }
+    }
+
+    private static void cerrarClip(Clip clip, java.util.concurrent.atomic.AtomicBoolean cerrado, Throwable causa) {
+        if (!cerrado.compareAndSet(false, true)) return;
+        try { clip.close(); }
+        catch (RuntimeException | LinkageError ex) {
+            if (causa != null && causa != ex) causa.addSuppressed(ex);
+            else RegistroErrores.notificar(RegistroErrores.Codigo.AUDIO_CLIP_CIERRE, ex);
+        }
+    }
+
 }

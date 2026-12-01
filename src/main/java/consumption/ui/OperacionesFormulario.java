@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.RepositorioJson;
 import consumption.model.Estado;
 import consumption.model.ItemConsumption;
@@ -62,6 +63,17 @@ final class OperacionesFormulario {
             return false;
         }
 
+        int numeroNuevo = 0;
+        if (anterior == null) {
+            try {
+                numeroNuevo = Numeracion.siguiente(items);
+            } catch (IllegalStateException ex) {
+                formulario.revertirPortadaNoGuardada();
+                avisarError.accept(ex.getMessage());
+                return false;
+            }
+        }
+
         LocalDate actividadAnterior = nuevo.getFechaUltimoAvance();
         if (nuevo.getEstado() != Estado.EN_PROGRESO) {
             nuevo.setFechaUltimoAvance(null);
@@ -73,7 +85,7 @@ final class OperacionesFormulario {
         }
 
         if (anterior == null) {
-            nuevo.setNumero(Numeracion.siguiente(items));
+            nuevo.setNumero(numeroNuevo);
             items.add(nuevo);
         } else {
             items.set(indice, nuevo);
@@ -82,6 +94,7 @@ final class OperacionesFormulario {
         try {
             repositorio.guardar(items);
         } catch (RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_GUARDADO, ex);
             nuevo.setFechaUltimoAvance(actividadAnterior);
             if (anterior == null) {
                 items.remove(nuevo);

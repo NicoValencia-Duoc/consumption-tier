@@ -113,7 +113,7 @@ public final class BorradorFormulario {
                 throw new IllegalStateException("No se pudo guardar el borrador: " + ex.getMessage(), ex);
             } finally {
                 if (temporal != null) try { Files.deleteIfExists(temporal); }
-                catch (IOException ex) { System.err.println("Temporal de borrador pendiente: " + temporal); }
+                catch (IOException ex) { RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex); }
             }
         });
     }

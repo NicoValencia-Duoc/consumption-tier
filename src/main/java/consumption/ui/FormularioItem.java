@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.BorradorFormulario;
 import consumption.model.Estado;
 import consumption.model.Formato;
@@ -411,7 +412,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
             try {
                 refrescarGeneros.run();
             } catch (RuntimeException ex) {
-                System.err.println("Generos recuperados; refresco pendiente: " + ex.getMessage());
+                RegistroErrores.notificar(RegistroErrores.Codigo.PRESENTACION_POSTCOMMIT, ex);
             }
         }
         aplicarBorrador(datos.campos);
@@ -749,6 +750,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
             try {
                 borrador.descartar();
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_BORRADOR, ex);
                 mensaje.setText("!! No se pudo borrar el borrador: " + ex.getMessage());
                 return false;
             }
@@ -760,6 +762,7 @@ public abstract class FormularioItem<T extends ItemConsumption> {
             try {
                 borrador.descartar();
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_BORRADOR, ex);
                 mensaje.setText("!! No se pudo borrar el borrador: " + ex.getMessage());
                 return false;
             }

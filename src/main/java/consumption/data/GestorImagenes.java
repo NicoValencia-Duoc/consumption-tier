@@ -6,6 +6,10 @@ import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.image.Image;
 
 import java.awt.image.BufferedImage;
+import java.nio.ByteOrder;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.FileImageInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,6 +26,7 @@ public class GestorImagenes {
             Rutas.IMAGENES;
     private static final long MAX_BYTES = 5L * 1024 * 1024;
     private static final int MAX_LADO = 1200;
+    private static final int MAX_DIMENSION = 6000;
     private static final int MAX_CACHE = 256;
     private static final Map<String, Image> CACHE = new LinkedHashMap<>(32, 0.75f, true);
 
@@ -30,13 +35,96 @@ public class GestorImagenes {
         if (!nombre.matches(".*\\.(png|jpg|jpeg|gif|bmp)")) {
             throw new IllegalArgumentException("La imagen debe ser PNG, JPG, GIF o BMP.");
         }
+        validarContenido(origen, nombre.substring(nombre.lastIndexOf('.') + 1));
+    }
+
+    private static void validarContenido(File origen, String extension) {
         try {
             if (Files.size(origen.toPath()) > MAX_BYTES) {
                 throw new IllegalArgumentException("La imagen pesa mas de 5 MB.");
             }
+            try (var flujo = new FileImageInputStream(origen)) {
+                var lectores = ImageIO.getImageReaders(flujo);
+                if (!lectores.hasNext()) throw new IOException("Formato de imagen desconocido.");
+                ImageReader lector = lectores.next();
+                try {
+                    String formato = lector.getFormatName().toLowerCase(Locale.ROOT);
+                    String esperado = extension.equals("jpg") ? "jpeg" : extension;
+                    if (!formato.equals(esperado)) throw new IOException("Formato y extension no coinciden.");
+                    lector.setInput(flujo, false, true);
+                    validarDimensiones(lector.getWidth(0), lector.getHeight(0));
+                    if (formato.equals("gif")) {
+                        try (var bloques = new FileImageInputStream(origen)) {
+                            validarGif(bloques);
+                        }
+                        var parametros = lector.getDefaultReadParam();
+                        int paso = Math.max(1, (Math.max(lector.getWidth(0), lector.getHeight(0)) + MAX_LADO - 1) / MAX_LADO);
+                        parametros.setSourceSubsampling(paso, paso, 0, 0);
+                        if (lector.read(0, parametros) == null) throw new IOException("GIF invalido.");
+                    }
+                } finally {
+                    lector.dispose();
+                }
+            }
         } catch (IOException e) {
-            throw new IllegalArgumentException("No se pudo leer la imagen.");
+            throw new IllegalArgumentException("El archivo no contiene una imagen valida.", e);
         }
+    }
+
+    private static void validarDimensiones(int ancho, int alto) {
+        if (ancho <= 0 || alto <= 0) throw new IllegalArgumentException("Dimensiones de imagen no validas.");
+        if (ancho > MAX_DIMENSION || alto > MAX_DIMENSION) {
+            throw new IllegalArgumentException("La imagen supera 6000 pixeles por lado.");
+        }
+    }
+
+    private static void validarGif(FileImageInputStream flujo) throws IOException {
+        byte[] cabecera = new byte[6];
+        flujo.readFully(cabecera);
+        String firma = new String(cabecera, java.nio.charset.StandardCharsets.US_ASCII);
+        if (!firma.equals("GIF87a") && !firma.equals("GIF89a")) throw new IOException("Cabecera GIF no valida.");
+        flujo.setByteOrder(ByteOrder.LITTLE_ENDIAN);
+        validarDimensiones(flujo.readUnsignedShort(), flujo.readUnsignedShort());
+        int flags = flujo.readUnsignedByte();
+        omitirGif(flujo, 2);
+        if ((flags & 128) != 0) omitirGif(flujo, 3L * (2 << (flags & 7)));
+        boolean imagen = false;
+        while (true) {
+            int bloque = flujo.readUnsignedByte();
+            if (bloque == 0x3b && imagen) return;
+            if (bloque == 0x21) {
+                flujo.readUnsignedByte();
+                subbloquesGif(flujo);
+            } else if (bloque == 0x2c) {
+                omitirGif(flujo, 4);
+                validarDimensiones(flujo.readUnsignedShort(), flujo.readUnsignedShort());
+                int local = flujo.readUnsignedByte();
+                if ((local & 128) != 0) omitirGif(flujo, 3L * (2 << (local & 7)));
+                int codigo = flujo.readUnsignedByte();
+                if (codigo < 2 || codigo > 8 || !subbloquesGif(flujo)) {
+                    throw new IOException("Datos GIF no validos.");
+                }
+                imagen = true;
+            } else {
+                throw new IOException("Bloque GIF no valido.");
+            }
+        }
+    }
+
+    private static boolean subbloquesGif(FileImageInputStream flujo) throws IOException {
+        boolean datos = false;
+        int bytes;
+        while ((bytes = flujo.readUnsignedByte()) != 0) {
+            omitirGif(flujo, bytes);
+            datos = true;
+        }
+        return datos;
+    }
+
+    private static void omitirGif(FileImageInputStream flujo, long bytes) throws IOException {
+        long destino = flujo.getStreamPosition() + bytes;
+        if (destino > flujo.length()) throw new IOException("GIF truncado.");
+        flujo.seek(destino);
     }
 
     public static String copiar(File origen) {
@@ -98,7 +186,7 @@ public class GestorImagenes {
                 try {
                     Files.deleteIfExists(temporal);
                 } catch (IOException ex) {
-                    System.err.println("No se pudo limpiar temporal de portada: " + ex.getMessage());
+                    RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
                 }
             }
         }
@@ -112,6 +200,7 @@ public class GestorImagenes {
             Path temporal = Files.createTempFile(CARPETA, "maw-copia-", ".tmp");
             try {
                 Files.copy(origen.toPath(), temporal, StandardCopyOption.REPLACE_EXISTING);
+                if (extension.equals(".gif")) validarContenido(temporal.toFile(), "gif");
                 Files.move(temporal, CARPETA.resolve(nombre), StandardCopyOption.ATOMIC_MOVE);
                 return nombre;
             } finally {

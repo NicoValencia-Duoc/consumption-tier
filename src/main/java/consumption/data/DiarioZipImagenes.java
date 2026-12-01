@@ -26,10 +26,18 @@ public final class DiarioZipImagenes {
     }
 
     static void exigirSinPendiente() throws IOException {
-        if (Files.exists(ACTIVO)) throw new IOException("Restauracion ZIP pendiente; escritura de metas bloqueada.");
+        if (pendiente()) throw new IOException("Restauracion ZIP pendiente; escritura de metas bloqueada.");
+    }
+
+    static boolean pendiente() {
+        return Files.exists(ACTIVO, LinkOption.NOFOLLOW_LINKS);
     }
 
     public static void iniciar(List<Path> destinos) throws IOException {
+        iniciar(destinos, null);
+    }
+
+    static void iniciar(List<Path> destinos, Path staging) throws IOException {
         if (Files.exists(ACTIVO)) throw new IOException("Restauracion ZIP pendiente");
         Files.createDirectories(DIRECTORIO);
         String id = UUID.randomUUID().toString();
@@ -38,6 +46,10 @@ public final class DiarioZipImagenes {
         Properties manifiesto = new Properties();
         manifiesto.setProperty("id", id);
         manifiesto.setProperty("count", Integer.toString(destinos.size()));
+        if (staging != null) {
+            Path preparado = validarStaging(staging);
+            manifiesto.setProperty("staging", Rutas.BASE.toAbsolutePath().normalize().relativize(preparado).toString());
+        }
         for (int i = 0; i < destinos.size(); i++) {
             Path destino = destinos.get(i).toAbsolutePath().normalize();
             if (!destino.startsWith(Rutas.BASE.toAbsolutePath().normalize())) throw new IOException("Ruta fuera de base");
@@ -95,8 +107,11 @@ public final class DiarioZipImagenes {
             manifiesto.load(entrada);
         }
         if (!id.equals(manifiesto.getProperty("id"))) throw new IOException("Diario ZIP no coincide");
+        String relativaStaging = manifiesto.getProperty("staging");
+        Path staging = relativaStaging == null ? null : validarStaging(Rutas.BASE.resolve(relativaStaging));
         if (Files.exists(transaccion.resolve("committed"))) {
             if (!id.equals(Files.readString(transaccion.resolve("committed")).trim())) throw new IOException("Confirmacion ZIP invalida");
+            limpiarTrasRecuperacion(staging);
             Files.delete(ACTIVO);
             return;
         }
@@ -129,8 +144,41 @@ public final class DiarioZipImagenes {
                 }
             } else Files.deleteIfExists(destino);
         }
+        limpiarTrasRecuperacion(staging);
         Files.delete(ACTIVO);
         forzarDirectorio(DIRECTORIO);
+    }
+
+    private static Path validarStaging(Path ruta) throws IOException {
+        Path base = Rutas.BASE.toAbsolutePath().normalize();
+        Path imagenes = Rutas.IMAGENES.toAbsolutePath().normalize();
+        Path staging = ruta.toAbsolutePath().normalize();
+        if ((!base.equals(staging.getParent()) && !imagenes.equals(staging.getParent()))
+                || !staging.getFileName().toString().matches("maw-restaurar-zip-[0-9]+")
+                || Files.isSymbolicLink(staging.getParent()) || Files.isSymbolicLink(staging))
+            throw new IOException("Temporal de diario ZIP inseguro");
+        return staging;
+    }
+
+    static void limpiarStaging(Path ruta) throws IOException {
+        if (ruta == null) return;
+        Path staging = validarStaging(ruta);
+        if (Files.notExists(staging, LinkOption.NOFOLLOW_LINKS)) return;
+        if (!Files.isDirectory(staging, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Temporal ZIP no es directorio");
+        try (var archivos = Files.list(staging)) {
+            for (Path archivo : (Iterable<Path>) archivos::iterator) {
+                if (!Files.isRegularFile(archivo, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Entrada temporal ZIP insegura");
+                Files.delete(archivo);
+            }
+        }
+        Files.delete(staging);
+    }
+
+    private static void limpiarTrasRecuperacion(Path staging) {
+        try { limpiarStaging(staging); }
+        catch (IOException | RuntimeException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
+        }
     }
 
     private static String huella(Path archivo) throws IOException {

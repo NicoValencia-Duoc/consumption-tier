@@ -84,8 +84,9 @@ public final class ExportadorFichaPng {
                     throw new IOException("Recuperacion pendiente.");
                 }
                 verificar(destino);
-                Path temporal = Files.createTempFile(destino.archivo.getParent(), "the-maw-png-", ".tmp");
+                Path temporal = null;
                 try {
+                    temporal = Files.createTempFile(destino.archivo.getParent(), "the-maw-png-", ".tmp");
                     codificador.escribir(temporal);
                     verificar(destino);
                     if (destino.existe()) {
@@ -94,8 +95,11 @@ public final class ExportadorFichaPng {
                     } else {
                         Files.createLink(destino.archivo, temporal);
                     }
+                } catch (IOException | RuntimeException ex) {
+                    RegistroErrores.notificar(RegistroErrores.Codigo.EXPORTACION_PNG, ex);
+                    throw ex;
                 } finally {
-                    Files.deleteIfExists(temporal);
+                    if (temporal != null) Files.deleteIfExists(temporal);
                 }
                 return null;
             });

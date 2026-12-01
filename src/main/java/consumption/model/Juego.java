@@ -46,6 +46,7 @@ public class Juego extends ItemConsumption{
     public void setDesarrollador(String v) { this.desarrollador = texto(v, "El desarrollador", 60); }
     public void setAnio(int v) { this.anio = anio(v); }
     public void setHorasJugadas(double v) {
+        if (!Double.isFinite(v)) throw new IllegalArgumentException("Las horas deben ser un numero finito.");
         if (v < 0) throw new IllegalArgumentException("Las horas no pueden ser negativas");
         this.horasJugadas = v;
     }

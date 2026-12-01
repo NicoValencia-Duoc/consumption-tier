@@ -17,6 +17,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -127,7 +128,8 @@ class ExportadorFichaPngTest {
     }
 
     @Test void permisosReales() throws IOException {
-        if (!hogar.getFileSystem().supportedFileAttributeViews().contains("posix")) return;
+        assumeTrue(hogar.getFileSystem().supportedFileAttributeViews().contains("posix"),
+                "El sistema de archivos no ofrece permisos POSIX.");
         Path carpeta = Files.createDirectory(hogar.resolve("solo-lectura"));
         Path ruta = Files.writeString(carpeta.resolve("ficha.png"), "anterior");
         var destino = ExportadorFichaPng.preparar(ruta);
@@ -182,10 +184,11 @@ class ExportadorFichaPngTest {
         try {
             if (simbolico) Files.createSymbolicLink(enlace, destino);
             else Files.createLink(enlace, destino);
+            System.out.println("Subcaso enlace disponible: " + enlace.getFileName());
             return true;
         } catch (IOException | UnsupportedOperationException | SecurityException ex) {
             if (hogar.getFileSystem().supportedFileAttributeViews().contains("unix")) throw ex;
-            System.out.println("Enlace no disponible en este sistema: " + enlace.getFileName());
+            System.out.println("Subcaso NO EJECUTADO: enlace no disponible: " + enlace.getFileName() + ": " + ex);
             return false;
         }
     }

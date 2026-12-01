@@ -1,27 +1,48 @@
 THE MAW
 =======
+Versión del proyecto: 1.0.0. Documento de preparación interna.
 
-Biblioteca personal de juegos, libros, peliculas y series.
+APERTURA (FORMATO PORTABLE PREVISTO)
+El BAT está configurado para generar una imagen de aplicación para Windows con runtime
+incluido y lanzador THE-MAW.exe (versión de paquete 1.0.0).
+Si dispones de esa imagen completa, descomprime toda la carpeta y abre el
+lanzador sin moverlo fuera de ella. No se requiere un JDK separado para una
+imagen completa con su runtime. Este procedimiento no certifica el paquete
+Windows: las pruebas nativas de empaquetado e instalación están pendientes.
+No se distribuye aquí una imagen nueva.
 
-COMO ABRIRLA
-  No necesita instalacion ni Java. Descomprime la carpeta completa y abre
-  ConsumptionTier.exe (no muevas el .exe fuera de su carpeta).
+DATOS
+La carpeta habitual es consumption-personal dentro de tu usuario:
+  Windows: C:\Users\<tu usuario>\consumption-personal
+  Linux:   ~/consumption-personal
+  datos.json          biblioteca
+  imagenes/           portadas
+  preferencias.json   preferencias
+  respaldos/          copias automáticas
+  papelera.json       papelera
+  borrador-*.json     borradores de formularios
+  descartados/        registros rechazados durante lectura
+  registro/           diagnóstico local (errores-0.log a errores-2.log)
+  diario-restauracion-c14/ y diario-zip-imagenes-b03/  recuperación interna
+La carpeta del ejecutable y la de datos son distintas. No se certifica todavía
+que todos los procedimientos de actualización o desinstalación sean seguros.
 
-DONDE SE GUARDAN TUS DATOS
-  C:\Users\<tu usuario>\consumption-personal
-    datos.json         tu biblioteca
-    imagenes\          portadas que elegiste
-    respaldos\         copias automaticas
-    descartados\       registros que descartaste (copia de seguridad)
-  Actualizar o borrar la carpeta de la app no toca esa carpeta.
+RESPALDOS Y RECUPERACIÓN
+OPCIONES > CREAR RESPALDO guarda datos.json e imágenes admitidas en un ZIP;
+no incluye todo el perfil. OPCIONES > RESTAURAR RESPALDO permite restaurarlo.
+Antes de restaurar, conserva una copia del perfil completo con la app cerrada.
+No borres datos.json, los diarios internos, ni edites archivos durante una
+operación. Usa PAPELERA o INTEGRIDAD DE DATOS > REVISAR Y RECUPERAR según
+corresponda. No se garantiza recuperar todos los datos dañados.
+ABRIR CARPETA DE DATOS puede mostrar la ruta si Desktop no está disponible;
+la apertura nativa quedó sin acreditar en el entorno de prueba.
 
-RESPALDOS
-  OPCIONES > CREAR RESPALDO guarda un .zip con tus datos e imagenes.
-  OPCIONES > RESTAURAR RESPALDO los devuelve.
-
-SI ALGO FALLA
-  Conserva la carpeta consumption-personal y no borres datos.json.
-  Los registros que la app no pudo leer no se pierden: aparecen en
-  OPCIONES > INTEGRIDAD DE DATOS > REVISAR Y RECUPERAR.
-
-La musica incluida conserva la licencia de cada autor (ver README).
+LICENCIAS Y LIMITACIONES
+Licencia propia L1: uso gratuito, incluido el profesional interno, según
+LICENSE.txt. Los recursos externos mantienen sus propias licencias. Consulta
+AVISOS_TERCEROS.txt y licencias/. El BAT está configurado para copiar estos
+avisos junto con LICENSE.txt y LEEME; falta comprobarlo en Windows.
+El candidato interno contiene doce pistas, dos originales y diez nuevas.
+Bounty at Corpo Plaza conserva una reserva de licencia exacta. No distribuir
+material sin permiso acreditado. Reproducción positiva MP3 y actualización
+OpenJFX (aplazada a F5–F6) siguen pendientes. No autoriza publicación.

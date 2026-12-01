@@ -68,7 +68,7 @@ final class ContratoGenerosPersistencia {
         Files.writeString(Rutas.DATOS, raiz.toString());
         byte[] original = Files.readAllBytes(Rutas.DATOS);
         Path respaldo = Rutas.BASE.resolve("historico.zip");
-        RespaldoZip.crear(respaldo);
+        crearRespaldoDeEnsayo(respaldo);
         RepositorioJson repo = RepositorioJson.paraGeneros();
         return new Entorno(repo, repo.cargar(), original, respaldo);
     }
@@ -188,12 +188,22 @@ final class ContratoGenerosPersistencia {
         igual(2, FormatoGeneros.version(leer()));
     }
 
+    private static void crearRespaldoDeEnsayo(Path destino) throws IOException {
+        Path externo = Rutas.BASE.getParent().resolve("ensayo-" + destino.getFileName());
+        try {
+            RespaldoZip.crear(externo);
+            Files.move(externo, destino);
+        } finally {
+            Files.deleteIfExists(externo);
+        }
+    }
+
     static void respaldoFormatoDos() throws Exception {
         Entorno e = migrado();
         var sinUso = e.repo.altaGenero(JUEGOS, "Sin uso", e.items);
         var accion = e.tag(JUEGOS, "Acción");
         Path zip = Rutas.BASE.resolve("v2.zip");
-        RespaldoZip.crear(zip);
+        crearRespaldoDeEnsayo(zip);
         e.repo.bajaGenero(JUEGOS, sinUso.id(), e.items);
         e.repo.bajaGenero(JUEGOS, accion.id(), e.items);
         RespaldoZip.restaurar(zip, true);

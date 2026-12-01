@@ -29,7 +29,7 @@ public final class RespaldoAutomatico {
     public static boolean crearSiCambio(LocalDateTime ahora) {
         try {
             return BarreraEscritura.conBloqueo(() -> {
-                if (Files.exists(Rutas.DIARIO_ACTIVO))
+                if (Files.exists(Rutas.DIARIO_ACTIVO) || DiarioZipImagenes.pendiente())
                     return false;
                 if (!Files.exists(Rutas.DATOS)) return false;
                 Files.createDirectories(Rutas.RESPALDOS);
@@ -42,7 +42,7 @@ public final class RespaldoAutomatico {
                 Path destino = destinoDisponible(ahora);
                 Path temporal = destino.resolveSibling(destino.getFileName() + ".tmp");
                 try {
-                    RespaldoZip.crear(temporal);
+                    RespaldoZip.crearAutomatico(temporal);
                     falloPrueba("afterCreate");
                     try { Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE); }
                     catch (java.nio.file.AtomicMoveNotSupportedException ex) { Files.move(temporal, destino); }
@@ -52,7 +52,7 @@ public final class RespaldoAutomatico {
                 return true;
             });
         } catch (Exception e) {
-            System.err.println("No se pudo crear el respaldo automatico: " + e.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RESPALDO, e);
             return false;
         }
     }

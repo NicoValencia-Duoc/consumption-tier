@@ -100,7 +100,7 @@ final class CamposBorrador {
         String porcentaje = datos.get("@AVANCE");
         if (porcentaje != null) {
             try {
-                avance.setValor(Double.parseDouble(porcentaje));
+                avance.setValor(ReglasForm.leerDecimal(porcentaje));
             } catch (NumberFormatException ignorado) {
             }
         }
@@ -110,7 +110,7 @@ final class CamposBorrador {
             if (valor == null) continue;
             try {
                 e.getValue().setValor("N/A".equals(valor)
-                        ? null : Double.parseDouble(valor));
+                        ? null : ReglasForm.leerDecimal(valor));
             } catch (NumberFormatException ignorado) {
             }
         }

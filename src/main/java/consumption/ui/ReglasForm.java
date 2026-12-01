@@ -30,7 +30,9 @@ public final class ReglasForm {
     }
 
     static double leerDecimal(String texto) {
-        return Double.parseDouble(texto.trim().replace(',', '.'));
+        double valor = Double.parseDouble(texto.trim().replace(',', '.'));
+        if (!Double.isFinite(valor)) throw new NumberFormatException("Numero no finito.");
+        return valor;
     }
 
     static String normalizarDecimal(String texto) {

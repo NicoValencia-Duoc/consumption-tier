@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import javafx.scene.text.Font;
 
 import java.io.IOException;
@@ -16,15 +17,14 @@ public class Tipografia {
         for (String archivo : ARCHIVOS) {
             try (InputStream in = Tipografia.class.getResourceAsStream("/consumption/fuentes/" + archivo)) {
                 if (in == null) {
-                    System.err.println("Falta la fuente: " + archivo);
+                    RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_FUENTE, null);
                     continue;
                 }
                 Font fuente = Font.loadFont(in, 12);
-                System.out.println(fuente == null
-                        ? "No se pudo cargar " + archivo
-                        : "Fuente cargada: " + fuente.getFamily() + " " + fuente.getStyle());
+                if (fuente == null) RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_FUENTE, null);
+                else System.out.println("Fuente cargada: " + fuente.getFamily() + " " + fuente.getStyle());
             } catch (IOException e) {
-                System.err.println("Error al leer " + archivo + ": " + e.getMessage());
+                RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_FUENTE, e);
             }
         }
     }

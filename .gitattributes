@@ -1,1 +1,8 @@
 * text=auto
+# Recursos y avisos acreditados por SHA-256: conservar bytes entre destinos.
+/src/main/resources/** -text
+/LICENSE.txt -text
+/AVISOS_TERCEROS.txt -text
+/licencias/** -text
+/portable/LEEME.txt -text
+/portable/icono.ico -text

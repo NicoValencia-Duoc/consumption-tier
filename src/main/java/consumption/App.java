@@ -1,11 +1,13 @@
 package consumption;
 
+import consumption.data.RegistroErrores;
 import consumption.data.DiarioRestauracion;
 import consumption.data.Preferencias;
 import consumption.data.RecuperacionDatos;
 import consumption.data.RepositorioJson;
 import consumption.data.RespaldoAutomatico;
 import consumption.model.ItemConsumption;
+import consumption.model.Numeracion;
 import consumption.ui.ArranqueTerminal;
 import consumption.ui.Efectos;
 import consumption.ui.GeometriaVentana;
@@ -41,11 +43,23 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) {
+        RegistroErrores.iniciarSesion();
+        try {
+            abrir(stage);
+        } catch (RuntimeException | LinkageError ex) {
+            if (!(ex instanceof CssAusente)) RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_INESPERADO, ex);
+            RegistroErrores.cerrarSesion();
+            throw ex;
+        }
+    }
+
+    private void abrir(Stage stage) {
         Tipografia.cargar();
         try {
             consumption.data.DiarioZipImagenes.recuperarPendiente();
             DiarioRestauracion.recuperarAntesDeCargar();
         } catch (Exception ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_RECUPERACION, ex);
             Alert error = new Alert(Alert.AlertType.ERROR,
                     "Recuperacion A08/A10 incompleta. No se abriran los datos. " + ex.getMessage(), ButtonType.CLOSE);
             error.setTitle("THE MAW — RECUPERACION PENDIENTE");
@@ -57,6 +71,7 @@ public class App extends Application {
         try {
             preferencias = Preferencias.cargar();
         } catch (IllegalStateException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_PREFERENCIAS, ex);
             Alert error = new Alert(Alert.AlertType.ERROR,
                     "No se pueden cargar las preferencias. El archivo original no se ha "
                             + "sobrescrito. Revise preferencias.json y sus respaldos. "
@@ -77,10 +92,12 @@ public class App extends Application {
         try {
             items = cargarConReconstruccion(repositorio);
         } catch (IllegalStateException errorOriginal) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_BIBLIOTECA, errorOriginal);
             Optional<Path> candidato;
             try {
                 candidato = RecuperacionDatos.ultimoRespaldoLegible(repositorio.usaGeneros());
             } catch (IOException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_RECUPERACION, ex);
                 candidato = Optional.empty();
             }
 
@@ -138,11 +155,13 @@ public class App extends Application {
                 repositorio = generos ? RepositorioJson.paraGeneros() : new RepositorioJson();
                 items = repositorio.cargar();
             } catch (IOException | RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_RESTAURACION, ex);
 
                 if (copia != null) {
                     try {
                         RecuperacionDatos.revertir(copia);
                     } catch (IOException falloReversion) {
+                        RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_ROLLBACK, falloReversion);
                         ex.addSuppressed(falloReversion);
                     }
                 }
@@ -157,6 +176,17 @@ public class App extends Application {
                 Platform.exit();
                 return;
             }
+        }
+        try {
+            Numeracion.comprobarAsignacion(items);
+        } catch (IllegalStateException ex) {
+            RegistroErrores.notificar(RegistroErrores.Codigo.ARRANQUE_BIBLIOTECA, ex);
+            Alert alerta = new Alert(Alert.AlertType.ERROR, ex.getMessage(), ButtonType.CLOSE);
+            alerta.setTitle("THE MAW — NUMERACION AGOTADA");
+            prepararRecuperacion(alerta);
+            alerta.showAndWait();
+            Platform.exit();
+            return;
         }
         cargaSegura = true;
 
@@ -183,9 +213,13 @@ public class App extends Application {
         ventana.setAlCambiarEscala(this::aplicarTema);
         ventana.setAlCambiarTitulo(stage::setTitle);
         try (InputStream icono = getClass().getResourceAsStream("/consumption/iconos/icono-app.png")) {
-            if (icono != null) stage.getIcons().add(new Image(icono));
+            if (icono != null) {
+                Image imagen = new Image(icono);
+                if (imagen.isError()) RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_ICONO, imagen.getException());
+                stage.getIcons().add(imagen);
+            } else RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_ICONO, null);
         } catch (Exception e) {
-            System.err.println("No se pudo cargar el icono de la ventana: " + e.getMessage());
+            RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_ICONO, e);
         }
         stage.setScene(scena);
         GeometriaVentana.aplicar(stage, preferencias);
@@ -229,36 +263,79 @@ public class App extends Application {
 
     private void prepararRecuperacion(Alert alerta) {
         alerta.getDialogPane().getStylesheets().setAll(
-                getClass().getResource("/consumption/base.css").toExternalForm(),
-                getClass().getResource("/consumption/estilo.css").toExternalForm(),
-                getClass().getResource(tema.getRecurso()).toExternalForm(),
-                getClass().getResource("/consumption/a2.css").toExternalForm());
+                cssRequerido("/consumption/base.css"),
+                cssRequerido("/consumption/estilo.css"),
+                cssRequerido(tema.getRecurso()),
+                cssRequerido("/consumption/a2.css"));
         Terminal.dialogo(alerta, "RECUPERACION", "boton-accion", null);
     }
 
     @Override
     public void stop() {
-        if (ventana != null) ventana.alCerrar();
-        if (reproductor != null) {
-            preferencias.setVolumen(reproductor.volumenProperty().get());
-            preferencias.guardar();
-            reproductor.detener();
+        try {
+            cerrarRecursos(ventana == null ? null : ventana::alCerrar,
+                    reproductor == null ? null : () -> {
+                        preferencias.setVolumen(reproductor.volumenProperty().get());
+                        try { preferencias.guardar(); }
+                        catch (RuntimeException ex) {
+                            RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PREFERENCIAS, ex);
+                            throw ex;
+                        }
+                    }, reproductor == null ? null : reproductor::detener,
+                    cargaSegura ? RespaldoAutomatico::crearSiCambio : null);
+        } finally {
+            RegistroErrores.cerrarSesion();
         }
-        if (cargaSegura) RespaldoAutomatico.crearSiCambio();
+    }
+
+    static void cerrarRecursos(Runnable cerrarVentana, Runnable guardarPreferencias,
+                               Runnable detenerReproductor, Runnable respaldo) {
+        Throwable fallo = intentarCierre(null, cerrarVentana);
+        fallo = intentarCierre(fallo, guardarPreferencias);
+        fallo = intentarCierre(fallo, detenerReproductor);
+        if (fallo instanceof RuntimeException ex) throw ex;
+        if (fallo instanceof Error ex) throw ex;
+        if (respaldo != null) respaldo.run();
+    }
+
+    private static Throwable intentarCierre(Throwable anterior, Runnable accion) {
+        if (accion == null) return anterior;
+        try {
+            accion.run();
+        } catch (RuntimeException | Error fallo) {
+            if (anterior == null) return fallo;
+            if (anterior != fallo) anterior.addSuppressed(fallo);
+        }
+        return anterior;
     }
 
     private void elegirTema(Tema nuevo) {
         tema = nuevo;
         aplicarTema();
         preferencias.setTema(nuevo.name());
-        preferencias.guardar();
+        try { preferencias.guardar(); }
+        catch (RuntimeException ex) { RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_PREFERENCIAS, ex); throw ex; }
+    }
+
+    private static final class CssAusente extends IllegalStateException {
+        CssAusente() { super("No se encontro una hoja CSS requerida."); }
+    }
+
+    private String cssRequerido(String recurso) {
+        java.net.URL url = getClass().getResource(recurso);
+        if (url == null) {
+            CssAusente fallo = new CssAusente();
+            RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_CSS, fallo);
+            throw fallo;
+        }
+        return url.toExternalForm();
     }
 
     private void aplicarTema() {
-        String base = getClass().getResource("/consumption/base.css").toExternalForm();
-        String actual = getClass().getResource(tema.getRecurso()).toExternalForm();
-        String estilo = getClass().getResource("/consumption/estilo.css").toExternalForm();
-        scena.getStylesheets().setAll(base, estilo, actual, App.class.getResource("/consumption/a2.css").toExternalForm());
+        String base = cssRequerido("/consumption/base.css");
+        String actual = cssRequerido(tema.getRecurso());
+        String estilo = cssRequerido("/consumption/estilo.css");
+        scena.getStylesheets().setAll(base, estilo, actual, cssRequerido("/consumption/a2.css"));
         int escala = preferencias.getEscalaTexto();
         if (escala != 100) {
             String recursoEscala = "/consumption/texto-" + escala + ".css";
@@ -267,7 +344,7 @@ public class App extends Application {
             if (cssEscala != null) {
                 scena.getStylesheets().add(cssEscala.toExternalForm());
             } else {
-                System.err.println("No se encontro la hoja de escala: " + recursoEscala);
+                RegistroErrores.notificar(RegistroErrores.Codigo.RECURSO_CSS, null);
             }
         }
         scena.setFill(javafx.scene.paint.Color.web(tema.getFondo()));

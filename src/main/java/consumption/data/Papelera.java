@@ -238,7 +238,8 @@ public final class Papelera {
         Path temporal = null;
         try {
             Files.createDirectories(Rutas.BASE);
-            boolean protegido = Rutas.generosHabilitados() || version == 2;            if (protegido) comprobarInstantanea();
+            boolean protegido = Rutas.generosHabilitados() || version == 2;
+            if (protegido) comprobarInstantanea();
             temporal = Files.createTempFile(Rutas.BASE, "papelera-", ".tmp");
             byte[] bytes = gson.toJson(raiz).getBytes(StandardCharsets.UTF_8);
             try (var canal = java.nio.channels.FileChannel.open(temporal, StandardOpenOption.WRITE)) {
@@ -267,7 +268,7 @@ public final class Papelera {
             if (temporal != null) {
                 try { Files.deleteIfExists(temporal); }
                 catch (IOException ex) {
-                    System.err.println("No se pudo limpiar el temporal de papelera: " + ex.getClass().getSimpleName());
+                    RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_TEMPORAL, ex);
                 }
             }
         }

@@ -1,5 +1,6 @@
 package consumption.ui;
 
+import consumption.data.RegistroErrores;
 import consumption.data.RepositorioJson;
 import consumption.model.ItemConsumption;
 import consumption.model.Numeracion;
@@ -99,7 +100,14 @@ public final class DialogoRechazados {
                 return;
             }
             boolean repetido = items.stream().anyMatch(i -> i.getNumero() == item.getNumero());
-            if (item.getNumero() <= 0 || repetido) item.setNumero(Numeracion.siguiente(items));
+            if (item.getNumero() <= 0 || repetido) {
+                try {
+                    item.setNumero(Numeracion.siguiente(items));
+                } catch (IllegalStateException ex) {
+                    estado.setText("!! NO SE GUARDO: " + ex.getMessage());
+                    return;
+                }
+            }
             if (repositorio.usaGeneros()) {
                 try {
                     var plan = repositorio.prepararRecuperacion(item);
@@ -107,6 +115,7 @@ public final class DialogoRechazados {
                     if (autorizados.isEmpty()) return;
                     repositorio.recuperarRechazado(r, item, items, plan, autorizados.get());
                 } catch (RuntimeException ex) {
+                    RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RECHAZADOS, ex);
                     estado.setText("!! NO SE GUARDO: " + ex.getMessage());
                     return;
                 }
@@ -119,6 +128,7 @@ public final class DialogoRechazados {
             try {
                 repositorio.guardar(items);
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RECHAZADOS, ex);
                 items.remove(item);
                 repositorio.reponerRechazado(r);
                 estado.setText("!! NO SE GUARDO: " + ex.getMessage());
@@ -146,6 +156,7 @@ public final class DialogoRechazados {
             try {
                 copia = repositorio.guardarCopiaDescartado(r);
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RECHAZADOS, ex);
                 estado.setText("!! NO SE DESCARTO (sin copia): " + ex.getMessage());
                 return;
             }
@@ -153,6 +164,7 @@ public final class DialogoRechazados {
             try {
                 repositorio.guardar(items);
             } catch (RuntimeException ex) {
+                RegistroErrores.notificar(RegistroErrores.Codigo.PERSISTENCIA_RECHAZADOS, ex);
                 repositorio.reponerRechazado(r);
                 estado.setText("!! NO SE GUARDO: " + ex.getMessage());
                 return;
