@@ -1,0 +1,118 @@
+name: THE MAW - Diagnostico macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    name: Diagnostico ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x64
+          - runner: macos-15
+            arch: aarch64
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21.0.13.1+2'
+          architecture: ${{ matrix.arch }}
+          cache: maven
+
+      - name: Inspeccionar rutas
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/maw-diagnostico"
+
+          cat > "$RUNNER_TEMP/Diagnostico.java" <<'JAVA'
+          import java.nio.file.*;
+
+          class Diagnostico {
+              public static void main(String[] args) throws Exception {
+                  Path original = Path.of(System.getProperty("java.io.tmpdir"))
+                      .toAbsolutePath().normalize();
+                  Path real = original.toRealPath();
+
+                  System.out.println("SO: " + System.getProperty("os.name"));
+                  System.out.println("Arquitectura: " + System.getProperty("os.arch"));
+                  System.out.println("Original: " + original);
+                  System.out.println("Canonica: " + real);
+                  System.out.println("Igualdad: " + original.equals(real));
+                  System.out.println("Mismo archivo: " + Files.isSameFile(original, real));
+
+                  Path prueba = Files.createTempDirectory(original, "maw-d01-");
+                  try {
+                      System.out.println("Temporal: " + prueba);
+                      System.out.println("Temporal real: " + prueba.toRealPath());
+                      System.out.println("Igualdad temporal: "
+                          + prueba.equals(prueba.toRealPath()));
+                  } finally {
+                      Files.delete(prueba);
+                  }
+              }
+          }
+          JAVA
+
+          java "$RUNNER_TEMP/Diagnostico.java"
+
+          CANONICAL_TMP="$(cd "$RUNNER_TEMP/maw-diagnostico" && pwd -P)"
+          echo "CANONICAL_TMP=$CANONICAL_TMP" >> "$GITHUB_ENV"
+
+      - name: A - Pruebas con ruta predeterminada
+        id: referencia
+        continue-on-error: true
+        shell: bash
+        run: |
+          mvn --batch-mode --no-transfer-progress \
+            -Dtest=F3AudioIntegracionTest,F3RegistroErroresTest,RenderizadorFichaTest,F3CierreRegistroTest,F3RegistroPerfilHabitualTest \
+            clean test
+
+      - name: Conservar resultados A
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-A-${{ matrix.arch }}
+          path: target/surefire-reports
+          retention-days: 14
+
+      - name: B - Pruebas con ruta canonica
+        id: canonica
+        continue-on-error: true
+        shell: bash
+        run: |
+          export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djava.io.tmpdir=$CANONICAL_TMP"
+
+          mvn --batch-mode --no-transfer-progress \
+            -Dtest=F3AudioIntegracionTest,F3RegistroErroresTest,RenderizadorFichaTest,F3CierreRegistroTest,F3RegistroPerfilHabitualTest \
+            clean test
+
+      - name: Conservar resultados B
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-B-${{ matrix.arch }}
+          path: target/surefire-reports
+          retention-days: 14
+
+      - name: Evaluar diagnostico
+        if: always()
+        shell: bash
+        run: |
+          echo "Resultado A: ${{ steps.referencia.outcome }}"
+          echo "Resultado B: ${{ steps.canonica.outcome }}"
+          test "${{ steps.canonica.outcome }}" = "success"
