@@ -263,6 +263,9 @@ def build(target, offline, debug=False):
 
 
 def main():
+    if platform.system() == 'Windows':
+        sys.stdout.reconfigure(encoding='utf-8', errors='backslashreplace')
+        sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target',choices=DEST)
     parser.add_argument('--online',action='store_true',help='Permitir Maven online en runner autorizado; local offline por defecto')
