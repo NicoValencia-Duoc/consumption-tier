@@ -152,6 +152,28 @@ jobs:
           echo "Directorio temporal canonico: $CANONICAL_TMP"
           echo "JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:-} -Djava.io.tmpdir=$CANONICAL_TMP" >> "$GITHUB_ENV"
 
+      - name: Preparar temporal canonico Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tmp = Join-Path $env:RUNNER_TEMP 'maw-temporal'
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+
+          $canonical = python -c "from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve(strict=True))" "$tmp"
+
+          if ($LASTEXITCODE -ne 0 -or -not $canonical) {
+            throw 'No se pudo resolver el directorio temporal'
+          }
+
+          Write-Host "Directorio temporal canonico: $canonical"
+
+          $options = "$env:JAVA_TOOL_OPTIONS"
+          $options += ' "-Djava.io.tmpdir=' + $canonical + '"'
+
+          "JAVA_TOOL_OPTIONS=$options" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
       - name: Construir Windows y macOS
         if: runner.os != 'Linux'
         run: python distribucion/empaquetar.py ${{ matrix.target }} --online
