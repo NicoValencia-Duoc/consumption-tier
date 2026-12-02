@@ -1,4 +1,6 @@
-"""Construcción nativa interna de THE MAW 1.0.1. No publica ni instala."""import argparse
+"""Construcción nativa interna de THE MAW 1.0.1. No publica ni instala."""
+
+import argparse
 import hashlib
 import json
 import os
