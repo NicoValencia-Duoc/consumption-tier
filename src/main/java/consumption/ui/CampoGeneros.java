@@ -123,13 +123,17 @@ final class CampoGeneros extends VBox {
 
     private void agregarEntrada(boolean permitirCrear) {
         String texto = entrada.getText().strip();
-        if (NombreGenero.clave(texto).isEmpty()) return;
+        String clave = NombreGenero.clave(texto);
+        if (clave.isEmpty()) return;
         boolean operacion = false;
         boolean publicado = false;
         try {
             var existentes = coincidencias();
             TagGenero tag;
-            if (!existentes.isEmpty()) tag = existentes.getFirst();
+            if (!existentes.isEmpty()
+                    && (!permitirCrear
+                    || existentes.getFirst().clave().equals(clave)))
+                tag = existentes.getFirst();
             else if (permitirCrear) {
                 operacion = true;
                 tag = repositorio.altaGenero(ambito, texto, items);
