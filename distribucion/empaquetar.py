@@ -1,4 +1,4 @@
-"""Construcción nativa interna de THE MAW 1.0.1. No publica ni instala."""
+"""Construcción nativa interna de THE MAW 1.0.2. No publica ni instala."""
 
 import argparse
 import hashlib
@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.0.1'
+VERSION = '1.0.2'
 NAME = 'THE-MAW'
 IDENTITY = 'consumption.themaw'
 UPGRADE_UUID = str(uuid.uuid5(uuid.NAMESPACE_DNS, IDENTITY))

@@ -210,7 +210,7 @@ jobs:
 
           files[0].rename(
               packages /
-              f"THE-MAW-1.0.1-{target}.dmg"
+              f"THE-MAW-1.0.2-{target}.dmg"
           )
           PY
 

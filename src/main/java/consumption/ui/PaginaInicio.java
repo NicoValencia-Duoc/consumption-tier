@@ -18,7 +18,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
@@ -26,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -42,7 +40,7 @@ public class PaginaInicio extends VBox {
     private final Supplier<LocalDate> fechaActividad;
     private final List<ItemConsumption> items;
     private final Consumer<ItemConsumption> alAbrir;
-    private final TilePane galeria = new TilePane(14, 14);
+    private final GaleriaVirtual galeria;
     private final boolean modoGeneros;
     private final CampoBusqueda buscador = new CampoBusqueda();
     private final ComboBox<String> orden = new ComboBox<>();
@@ -87,8 +85,9 @@ public class PaginaInicio extends VBox {
         this.alAgregarTipo = alAgregarTipo;
         setSpacing(14);
 
-        galeria.setPrefColumns(4);
+        galeria = new GaleriaVirtual(tarjetasCompactas, this::crearTarjeta);
         scroll = new ScrollPane(galeria);
+        galeria.conectar(scroll);
         scroll.setFitToWidth(true);
 
         bienvenida = crearBienvenida();
@@ -265,19 +264,7 @@ public class PaginaInicio extends VBox {
                 .sorted(ReglasInicio.pendientesAlFinal(comparador()))
                 .toList();
 
-        Map<ItemConsumption, TarjetaItem> actuales = new IdentityHashMap<>();
-        for (var nodo : galeria.getChildren()) {
-            if (nodo instanceof TarjetaItem tarjeta && tarjeta.getUserData() instanceof ItemConsumption item)
-                actuales.put(item, tarjeta);
-        }
-        List<TarjetaItem> tarjetas = new ArrayList<>(visibles.size());
-        LocalDate fecha = fechaActividad.get();
-        for (ItemConsumption i : visibles) {
-            TarjetaItem anterior = actuales.remove(i);
-            var contenido = TarjetaItem.contenidoDe(i, tarjetasCompactas, fecha);
-            tarjetas.add(anterior != null && anterior.coincide(contenido) ? anterior : crearTarjeta(i, contenido));
-        }
-        if (!galeria.getChildren().equals(tarjetas)) galeria.getChildren().setAll(tarjetas);
+        galeria.actualizar(visibles, fechaActividad.get());
 
         long pendientes = visibles.stream().filter(i -> i.getEstado() == Estado.PENDIENTE).count();
         String texto = visibles.size() + (visibles.size() == 1 ? " ITEM" : " ITEMS");
@@ -312,6 +299,12 @@ public class PaginaInicio extends VBox {
                     alCambiarEstado, alEliminar);
             menuAbierto.show(tarjeta, e.getScreenX(), e.getScreenY());
             e.consume();
+        });
+        tarjeta.sceneProperty().addListener((obs, antes, ahora) -> {
+            if (ahora == null && menuAbierto != null && menuAbierto.getOwnerNode() == tarjeta) {
+                menuAbierto.hide();
+                menuAbierto = null;
+            }
         });
         return tarjeta;
     }
